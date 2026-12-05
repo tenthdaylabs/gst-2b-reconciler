@@ -21,7 +21,7 @@ Last verified: 2026-12-05
 You need Python 3.10 or newer.
 
 ```
-pipx install git+https://github.com/<owner>/gst-2b-reconciler     # or: pip install .  inside a download of this repository
+pipx install ./gst-2b-reconciler      # the downloaded repository folder (or: pip install . inside it)
 gst2b demo --review
 ```
 

@@ -140,6 +140,12 @@ async function decide(key, decision) {
     const p = S.buckets.Probable.find((x) => x.key === key);
     p.decision = decision === "undo" ? "" : decision;
     const y = window.scrollY;
+    const fresh = await (await fetch("/api/state")).json();
+    S.summary = fresh.summary; S.buckets["Only in books"] = fresh.buckets["Only in books"]; S.buckets["Only in 2B"] = fresh.buckets["Only in 2B"];
+    const sum = document.getElementById("summary");
+    if (sum) sum.outerHTML = summaryCard();
+    document.getElementById("tabs").innerHTML = counts();
+    document.querySelectorAll(".tab").forEach((b) => b.onclick = () => { tab = b.dataset.tab; kind = "all"; render(); });
     renderBucket(); updateState(); window.scrollTo(0, y);
   } finally { busy = false; }
 }

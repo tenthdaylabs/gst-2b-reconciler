@@ -66,11 +66,14 @@ class Session:
         res = self.res
         for p in res.pairs:
             p.decision = self.decisions.get(f"{p.books.id}|{p.twob.id}", "")
-        S = summary(res)
+        # totals as the final workbook will have them: ticked pairs count as Matched, rejected ones go back to the
+        # two "only" lists. The Probable list below still shows every suggestion so a decision can be undone.
+        final = apply_decisions(res, self.decisions)
+        S = summary(final)
         pairs = {}
         for b in BUCKETS:
             if b in (ONLY_BOOKS, ONLY_2B):
-                items = res.only_books if b == ONLY_BOOKS else res.only_2b
+                items = final.only_books if b == ONLY_BOOKS else final.only_2b
                 pairs[b] = [{"doc": _doc(d), "why": why} for d, why in items]
             else:
                 pairs[b] = [{"key": f"{p.books.id}|{p.twob.id}", "kind": p.kind, "score": p.score, "reasons": p.reasons,

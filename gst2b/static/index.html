@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSTR-2B reconciler</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#review"><span class="mark"></span>GSTR-2B reconciler</a>
+  <nav>
+    <a href="#review" id="nav-review" class="on">Review</a>
+    <a href="#eval" id="nav-eval" hidden>Test result</a>
+  </nav>
+  <span class="local">Runs on this computer. Nothing is sent anywhere.</span>
+</header>
+<div class="sampleband" id="sampleband" hidden>Sample data: an invented company and invented suppliers, made by the generator in this repository.</div>
+<main id="app"><p class="reading"><span class="spin"></span> Loading</p></main>
+<div class="actions" id="actions" hidden>
+  <div class="state" id="state"></div>
+  <button class="btn" id="finish">Write final workbook</button>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

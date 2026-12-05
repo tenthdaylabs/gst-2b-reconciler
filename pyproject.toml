@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gst2b-reconciler"
+version = "0.1.0"
+description = "Match the purchase invoices in your books against GSTR-2B. Runs on your machine, sends nothing, a person approves every probable match."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "Tenth Day Labs"}]
+dependencies = [
+  "openpyxl>=3.1",
+  "PyYAML>=6.0",
+  "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "playwright>=1.40"]
+
+[project.scripts]
+gst2b = "gst2b.cli:main"
+
+[project.urls]
+Homepage = "https://tenthdaylabs.com"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["gst2b*"]
+
+[tool.setuptools.package-data]
+gst2b = ["static/*", "static/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

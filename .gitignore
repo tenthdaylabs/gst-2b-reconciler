@@ -1,0 +1,17 @@
+.env
+.env.*
+_private/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+gst2b-demo/
+gst2b-out/
+sample-data/
+reports/eval-data/
+recordings/
+clients/

@@ -155,6 +155,7 @@ $("#finish").onclick = async () => {
   const b = $("#finish"); b.disabled = true; b.innerHTML = '<span class="spin"></span> Writing';
   try {
     const r = await (await fetch("/api/finish", {method: "POST", body: "{}"})).json();
+    S = await (await fetch("/api/state")).json();
     S.final_path = r.workbook;
     render();
     $("#state").innerHTML = `<b>Written.</b> ${r.accepted} ticked, ${r.rejected} rejected, ${r.not_reviewed} not reviewed. Audit log next to it.`;

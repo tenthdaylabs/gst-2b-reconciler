@@ -108,3 +108,12 @@ def test_deterministic():
     a1 = [(p.books.id, p.twob.id, p.bucket) for p in reconcile(b, s).pairs]
     a2 = [(p.books.id, p.twob.id, p.bucket) for p in reconcile(b, s).pairs]
     assert a1 == a2
+
+
+def test_ticked_probable_counts_as_matched_in_summary():
+    from gst2b.report import summary
+    r = reconcile([doc("b", 1, "12")], [doc("s", 1, "INV/0012/26-27")])
+    assert summary(r)["buckets"][PROBABLE]["books"]["count"] == 1
+    r.pairs[0].decision = "accepted"
+    s = summary(r)
+    assert s["buckets"][MATCHED]["books"]["count"] == 1 and s["buckets"][PROBABLE]["books"]["count"] == 0 and s["ties_out"]

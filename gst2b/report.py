@@ -43,6 +43,11 @@ def totals(docs: list[Doc]) -> dict:
     return {k: round(v, 2) if isinstance(v, float) else v for k, v in t.items()}
 
 
+def effective(p) -> str:
+    """A probable match a person ticked counts as Matched from then on."""
+    return MATCHED if p.bucket == PROBABLE and p.decision == "accepted" else p.bucket
+
+
 def summary(res: Result) -> dict:
     rows = {}
     for b in BUCKETS:
@@ -51,7 +56,7 @@ def summary(res: Result) -> dict:
         elif b == ONLY_2B:
             bd, sd = [], [d for d, _ in res.only_2b]
         else:
-            ps = res.bucket(b)
+            ps = [p for p in res.pairs if effective(p) == b]
             bd, sd = [p.books for p in ps], [p.twob for p in ps]
         rows[b] = {"books": totals(bd), "2b": totals(sd)}
     all_b = [d for b in BUCKETS for d in ([p.books for p in res.bucket(b)] if b not in (ONLY_BOOKS, ONLY_2B) else [])]

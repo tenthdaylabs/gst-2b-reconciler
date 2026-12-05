@@ -1,0 +1,1445 @@
+{
+ "date": "2026-12-05",
+ "seed": 7,
+ "data": "generated (invented company, see gst2b/samples/generate.py)",
+ "faults": {
+  "clean": {
+   "count": 330,
+   "expected": "Matched",
+   "words": "same in both"
+  },
+  "format": {
+   "count": 60,
+   "expected": "Matched",
+   "words": "number written with other separators or case (INV/0012 vs inv-0012)"
+  },
+  "year": {
+   "count": 25,
+   "expected": "Probable",
+   "words": "financial year left out of the number in books"
+  },
+  "zeros": {
+   "count": 20,
+   "expected": "Probable",
+   "words": "leading zeros left out in books"
+  },
+  "prefix": {
+   "count": 20,
+   "expected": "Probable",
+   "words": "letters in front of the number left out in books"
+  },
+  "tail": {
+   "count": 15,
+   "expected": "Probable",
+   "words": "only the last digits of the number typed in books"
+  },
+  "twin": {
+   "count": 10,
+   "expected": "Matched",
+   "words": "two invoices, same supplier, same amount and date, numbers one apart"
+  },
+  "tail_clash": {
+   "count": 3,
+   "expected": "Probable",
+   "words": "two invoices, same supplier, amount and date, books has only the last 2 digits and they are the same"
+  },
+  "date_off": {
+   "count": 20,
+   "expected": "Probable",
+   "words": "date in books off by 1 to 4 days"
+  },
+  "rounding": {
+   "count": 20,
+   "expected": "Probable",
+   "words": "taxable value or tax off by up to Rs 1"
+  },
+  "tax_head": {
+   "count": 10,
+   "expected": "Mismatch",
+   "words": "IGST in books, CGST+SGST in 2B (or the other way), same total"
+  },
+  "value": {
+   "count": 10,
+   "expected": "Mismatch",
+   "words": "taxable value differs by 8 to 30 percent"
+  },
+  "date_far": {
+   "count": 8,
+   "expected": "Mismatch",
+   "words": "books date is the date goods arrived, 12 to 25 days after the invoice"
+  },
+  "gstin_typo": {
+   "count": 8,
+   "expected": "Mismatch",
+   "words": "one character of the supplier GSTIN typed wrong in books"
+  },
+  "typo_digit": {
+   "count": 8,
+   "expected": "Probable",
+   "words": "two digits of the number swapped in books, amounts the same"
+  },
+  "late_filing": {
+   "count": 15,
+   "expected": "Only in books",
+   "words": "supplier has not filed it yet, so it is not in this 2B"
+  },
+  "not_booked": {
+   "count": 12,
+   "expected": "Only in 2B",
+   "words": "in 2B but not yet entered in books"
+  },
+  "credit_note": {
+   "count": 15,
+   "expected": "Matched",
+   "words": "credit note from a supplier"
+  },
+  "debit_note": {
+   "count": 6,
+   "expected": "Matched",
+   "words": "debit note from a supplier"
+  },
+  "amendment": {
+   "count": 6,
+   "expected": "Probable",
+   "words": "supplier amended the invoice number (B2BA); books has the original number"
+  },
+  "hard": {
+   "count": 4,
+   "expected": "Mismatch",
+   "words": "number typed wrong AND taxable value wrong: the same invoice, hard to see"
+  }
+ },
+ "runs": {
+  "tally+json": {
+   "pairs_proposed": 607,
+   "pairs_correct": 605,
+   "true_pairs": 611,
+   "precision": 0.9967,
+   "recall": 0.9902,
+   "matched_pairs": 431,
+   "matched_wrong": 0,
+   "rows_for_review": 176,
+   "buckets": {
+    "Matched": 431,
+    "Probable": 140,
+    "Mismatch": 36,
+    "Only in books": 19,
+    "Only in 2B": 16
+   },
+   "per_fault": {
+    "clean": {
+     "n": 330,
+     "caught": 330,
+     "landed": {
+      "Matched": 330
+     }
+    },
+    "format": {
+     "n": 60,
+     "caught": 60,
+     "landed": {
+      "Matched": 60
+     }
+    },
+    "year": {
+     "n": 25,
+     "caught": 25,
+     "landed": {
+      "Probable": 25
+     }
+    },
+    "zeros": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "prefix": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tail": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Probable": 15
+     }
+    },
+    "twin": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Matched": 20
+     }
+    },
+    "tail_clash": {
+     "n": 6,
+     "caught": 4,
+     "landed": {
+      "wrong pair": 2,
+      "Probable": 4
+     }
+    },
+    "date_off": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "rounding": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tax_head": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "value": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "date_far": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "gstin_typo": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "typo_digit": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Probable": 8
+     }
+    },
+    "late_filing": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Only in books": 15
+     }
+    },
+    "not_booked": {
+     "n": 12,
+     "caught": 12,
+     "landed": {
+      "Only in 2B": 12
+     }
+    },
+    "credit_note": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Matched": 15
+     }
+    },
+    "debit_note": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Matched": 6
+     }
+    },
+    "amendment": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Probable": 6
+     }
+    },
+    "hard": {
+     "n": 4,
+     "caught": 0,
+     "landed": {
+      "not paired": 4
+     }
+    }
+   },
+   "misses": [
+    {
+     "truth": "T0491",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0462/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with 2B number VMS/0562/26-27 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0492",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0562/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with books number 62 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0635",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R96459",
+      "date": "11-11-2026",
+      "taxable": 648990.0,
+      "tax": 116818.2,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "twob": {
+      "number": "DMS-799",
+      "date": "11-11-2026",
+      "taxable": 432660.0,
+      "tax": 77878.8,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0636",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R92960",
+      "date": "29-11-2026",
+      "taxable": 846163.5,
+      "tax": 101539.62,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0572/26-27",
+      "date": "29-11-2026",
+      "taxable": 564109.0,
+      "tax": 67693.08,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0637",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R93377",
+      "date": "14-11-2026",
+      "taxable": 55432.5,
+      "tax": 15521.1,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "twob": {
+      "number": "492",
+      "date": "14-11-2026",
+      "taxable": 36955.0,
+      "tax": 10347.4,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0638",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R79095",
+      "date": "14-11-2026",
+      "taxable": 32133.96,
+      "tax": 5784.12,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "twob": {
+      "number": "PS00589",
+      "date": "14-11-2026",
+      "taxable": 21422.64,
+      "tax": 3856.08,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    }
+   ],
+   "seconds": 0.62,
+   "books_rows": 626,
+   "twob_docs": 623
+  },
+  "busy+json": {
+   "pairs_proposed": 607,
+   "pairs_correct": 605,
+   "true_pairs": 611,
+   "precision": 0.9967,
+   "recall": 0.9902,
+   "matched_pairs": 431,
+   "matched_wrong": 0,
+   "rows_for_review": 176,
+   "buckets": {
+    "Matched": 431,
+    "Probable": 140,
+    "Mismatch": 36,
+    "Only in books": 19,
+    "Only in 2B": 16
+   },
+   "per_fault": {
+    "clean": {
+     "n": 330,
+     "caught": 330,
+     "landed": {
+      "Matched": 330
+     }
+    },
+    "format": {
+     "n": 60,
+     "caught": 60,
+     "landed": {
+      "Matched": 60
+     }
+    },
+    "year": {
+     "n": 25,
+     "caught": 25,
+     "landed": {
+      "Probable": 25
+     }
+    },
+    "zeros": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "prefix": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tail": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Probable": 15
+     }
+    },
+    "twin": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Matched": 20
+     }
+    },
+    "tail_clash": {
+     "n": 6,
+     "caught": 4,
+     "landed": {
+      "wrong pair": 2,
+      "Probable": 4
+     }
+    },
+    "date_off": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "rounding": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tax_head": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "value": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "date_far": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "gstin_typo": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "typo_digit": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Probable": 8
+     }
+    },
+    "late_filing": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Only in books": 15
+     }
+    },
+    "not_booked": {
+     "n": 12,
+     "caught": 12,
+     "landed": {
+      "Only in 2B": 12
+     }
+    },
+    "credit_note": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Matched": 15
+     }
+    },
+    "debit_note": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Matched": 6
+     }
+    },
+    "amendment": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Probable": 6
+     }
+    },
+    "hard": {
+     "n": 4,
+     "caught": 0,
+     "landed": {
+      "not paired": 4
+     }
+    }
+   },
+   "misses": [
+    {
+     "truth": "T0491",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0462/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with 2B number VMS/0562/26-27 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0492",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0562/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with books number 62 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0635",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R96459",
+      "date": "11-11-2026",
+      "taxable": 648990.0,
+      "tax": 116818.2,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "twob": {
+      "number": "DMS-799",
+      "date": "11-11-2026",
+      "taxable": 432660.0,
+      "tax": 77878.8,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0636",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R92960",
+      "date": "29-11-2026",
+      "taxable": 846163.5,
+      "tax": 101539.62,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0572/26-27",
+      "date": "29-11-2026",
+      "taxable": 564109.0,
+      "tax": 67693.08,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0637",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R93377",
+      "date": "14-11-2026",
+      "taxable": 55432.5,
+      "tax": 15521.1,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "twob": {
+      "number": "492",
+      "date": "14-11-2026",
+      "taxable": 36955.0,
+      "tax": 10347.4,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0638",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R79095",
+      "date": "14-11-2026",
+      "taxable": 32133.96,
+      "tax": 5784.12,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "twob": {
+      "number": "PS00589",
+      "date": "14-11-2026",
+      "taxable": 21422.64,
+      "tax": 3856.08,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    }
+   ],
+   "seconds": 0.3,
+   "books_rows": 626,
+   "twob_docs": 623
+  },
+  "plain+json": {
+   "pairs_proposed": 601,
+   "pairs_correct": 599,
+   "true_pairs": 611,
+   "precision": 0.9967,
+   "recall": 0.9804,
+   "matched_pairs": 425,
+   "matched_wrong": 0,
+   "rows_for_review": 176,
+   "buckets": {
+    "Matched": 425,
+    "Probable": 140,
+    "Mismatch": 36,
+    "Only in books": 25,
+    "Only in 2B": 22
+   },
+   "per_fault": {
+    "clean": {
+     "n": 330,
+     "caught": 330,
+     "landed": {
+      "Matched": 330
+     }
+    },
+    "format": {
+     "n": 60,
+     "caught": 60,
+     "landed": {
+      "Matched": 60
+     }
+    },
+    "year": {
+     "n": 25,
+     "caught": 25,
+     "landed": {
+      "Probable": 25
+     }
+    },
+    "zeros": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "prefix": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tail": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Probable": 15
+     }
+    },
+    "twin": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Matched": 20
+     }
+    },
+    "tail_clash": {
+     "n": 6,
+     "caught": 4,
+     "landed": {
+      "wrong pair": 2,
+      "Probable": 4
+     }
+    },
+    "date_off": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "rounding": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tax_head": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "value": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "date_far": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "gstin_typo": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "typo_digit": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Probable": 8
+     }
+    },
+    "late_filing": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Only in books": 15
+     }
+    },
+    "not_booked": {
+     "n": 12,
+     "caught": 12,
+     "landed": {
+      "Only in 2B": 12
+     }
+    },
+    "credit_note": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Matched": 15
+     }
+    },
+    "debit_note": {
+     "n": 6,
+     "caught": 0,
+     "landed": {
+      "not paired": 6
+     }
+    },
+    "amendment": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Probable": 6
+     }
+    },
+    "hard": {
+     "n": 4,
+     "caught": 0,
+     "landed": {
+      "not paired": 4
+     }
+    }
+   },
+   "misses": [
+    {
+     "truth": "T0491",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0462/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with 2B number VMS/0562/26-27 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0492",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0562/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with books number 62 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0623",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-284",
+      "date": "18-11-2026",
+      "taxable": 64969.0,
+      "tax": 7796.28,
+      "gstin": "29JCEFD5472Q1ZD"
+     },
+     "twob": {
+      "number": "DN-284",
+      "date": "18-11-2026",
+      "taxable": 64969.0,
+      "tax": 7796.28,
+      "gstin": "29JCEFD5472Q1ZD"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0624",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-518",
+      "date": "24-11-2026",
+      "taxable": 593952.0,
+      "tax": 71274.24,
+      "gstin": "36JTCFD8625E2Z8"
+     },
+     "twob": {
+      "number": "DN-518",
+      "date": "24-11-2026",
+      "taxable": 593952.0,
+      "tax": 71274.24,
+      "gstin": "36JTCFD8625E2Z8"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0625",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-788",
+      "date": "08-11-2026",
+      "taxable": 5664.0,
+      "tax": 1019.52,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "twob": {
+      "number": "DN-788",
+      "date": "08-11-2026",
+      "taxable": 5664.0,
+      "tax": 1019.52,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0626",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-378",
+      "date": "11-11-2026",
+      "taxable": 302278.03,
+      "tax": 54410.05,
+      "gstin": "29CIPCW1049V2ZJ"
+     },
+     "twob": {
+      "number": "DN-378",
+      "date": "11-11-2026",
+      "taxable": 302278.03,
+      "tax": 54410.05,
+      "gstin": "29CIPCW1049V2ZJ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0627",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-934",
+      "date": "24-11-2026",
+      "taxable": 187948.28,
+      "tax": 9397.42,
+      "gstin": "36YRSCZ5559P3ZA"
+     },
+     "twob": {
+      "number": "DN-934",
+      "date": "24-11-2026",
+      "taxable": 187948.28,
+      "tax": 9397.42,
+      "gstin": "36YRSCZ5559P3ZA"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0628",
+     "fault": "debit_note",
+     "expected": "Matched",
+     "got": "not paired",
+     "books": {
+      "number": "DN-590",
+      "date": "24-11-2026",
+      "taxable": 15668.0,
+      "tax": 2820.24,
+      "gstin": "24EUIFL9571D2ZX"
+     },
+     "twob": {
+      "number": "DN-590",
+      "date": "24-11-2026",
+      "taxable": 15668.0,
+      "tax": 2820.24,
+      "gstin": "24EUIFL9571D2ZX"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0635",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R96459",
+      "date": "11-11-2026",
+      "taxable": 648990.0,
+      "tax": 116818.2,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "twob": {
+      "number": "DMS-799",
+      "date": "11-11-2026",
+      "taxable": 432660.0,
+      "tax": 77878.8,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0636",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R92960",
+      "date": "29-11-2026",
+      "taxable": 846163.5,
+      "tax": 101539.62,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0572/26-27",
+      "date": "29-11-2026",
+      "taxable": 564109.0,
+      "tax": 67693.08,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0637",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R93377",
+      "date": "14-11-2026",
+      "taxable": 55432.5,
+      "tax": 15521.1,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "twob": {
+      "number": "492",
+      "date": "14-11-2026",
+      "taxable": 36955.0,
+      "tax": 10347.4,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0638",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R79095",
+      "date": "14-11-2026",
+      "taxable": 32133.96,
+      "tax": 5784.12,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "twob": {
+      "number": "PS00589",
+      "date": "14-11-2026",
+      "taxable": 21422.64,
+      "tax": 3856.08,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    }
+   ],
+   "seconds": 0.74,
+   "books_rows": 626,
+   "twob_docs": 623
+  },
+  "tally+xlsx": {
+   "pairs_proposed": 607,
+   "pairs_correct": 605,
+   "true_pairs": 611,
+   "precision": 0.9967,
+   "recall": 0.9902,
+   "matched_pairs": 431,
+   "matched_wrong": 0,
+   "rows_for_review": 176,
+   "buckets": {
+    "Matched": 431,
+    "Probable": 140,
+    "Mismatch": 36,
+    "Only in books": 19,
+    "Only in 2B": 16
+   },
+   "per_fault": {
+    "clean": {
+     "n": 330,
+     "caught": 330,
+     "landed": {
+      "Matched": 330
+     }
+    },
+    "format": {
+     "n": 60,
+     "caught": 60,
+     "landed": {
+      "Matched": 60
+     }
+    },
+    "year": {
+     "n": 25,
+     "caught": 25,
+     "landed": {
+      "Probable": 25
+     }
+    },
+    "zeros": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "prefix": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tail": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Probable": 15
+     }
+    },
+    "twin": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Matched": 20
+     }
+    },
+    "tail_clash": {
+     "n": 6,
+     "caught": 4,
+     "landed": {
+      "wrong pair": 2,
+      "Probable": 4
+     }
+    },
+    "date_off": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "rounding": {
+     "n": 20,
+     "caught": 20,
+     "landed": {
+      "Probable": 20
+     }
+    },
+    "tax_head": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "value": {
+     "n": 10,
+     "caught": 10,
+     "landed": {
+      "Mismatch": 10
+     }
+    },
+    "date_far": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "gstin_typo": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Mismatch": 8
+     }
+    },
+    "typo_digit": {
+     "n": 8,
+     "caught": 8,
+     "landed": {
+      "Probable": 8
+     }
+    },
+    "late_filing": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Only in books": 15
+     }
+    },
+    "not_booked": {
+     "n": 12,
+     "caught": 12,
+     "landed": {
+      "Only in 2B": 12
+     }
+    },
+    "credit_note": {
+     "n": 15,
+     "caught": 15,
+     "landed": {
+      "Matched": 15
+     }
+    },
+    "debit_note": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Matched": 6
+     }
+    },
+    "amendment": {
+     "n": 6,
+     "caught": 6,
+     "landed": {
+      "Probable": 6
+     }
+    },
+    "hard": {
+     "n": 4,
+     "caught": 0,
+     "landed": {
+      "not paired": 4
+     }
+    }
+   },
+   "misses": [
+    {
+     "truth": "T0491",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0462/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with 2B number VMS/0562/26-27 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0492",
+     "fault": "tail_clash",
+     "expected": "Probable",
+     "got": "wrong pair",
+     "books": {
+      "number": "62",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0562/26-27",
+      "date": "08-11-2026",
+      "taxable": 3516.71,
+      "tax": 175.84,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Paired with books number 62 instead (put in Probable, so a person sees it before it counts). Both invoices have the same supplier, amount and date, and the books only have the last digits."
+    },
+    {
+     "truth": "T0635",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R96459",
+      "date": "11-11-2026",
+      "taxable": 648990.0,
+      "tax": 116818.2,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "twob": {
+      "number": "DMS-799",
+      "date": "11-11-2026",
+      "taxable": 432660.0,
+      "tax": 77878.8,
+      "gstin": "27GQPCL0047I1Z9"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0636",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R92960",
+      "date": "29-11-2026",
+      "taxable": 846163.5,
+      "tax": 101539.62,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "twob": {
+      "number": "VMS/0572/26-27",
+      "date": "29-11-2026",
+      "taxable": 564109.0,
+      "tax": 67693.08,
+      "gstin": "33SJRCV2199U1Z1"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0637",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R93377",
+      "date": "14-11-2026",
+      "taxable": 55432.5,
+      "tax": 15521.1,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "twob": {
+      "number": "492",
+      "date": "14-11-2026",
+      "taxable": 36955.0,
+      "tax": 10347.4,
+      "gstin": "24KEWPQ9078M2ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    },
+    {
+     "truth": "T0638",
+     "fault": "hard",
+     "expected": "Mismatch",
+     "got": "not paired",
+     "books": {
+      "number": "R79095",
+      "date": "14-11-2026",
+      "taxable": 32133.96,
+      "tax": 5784.12,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "twob": {
+      "number": "PS00589",
+      "date": "14-11-2026",
+      "taxable": 21422.64,
+      "tax": 3856.08,
+      "gstin": "36YDQCO8017K3ZZ"
+     },
+     "note": "Number and value both differ, so the pair scored below the line. It shows up once in Only in books and once in Only in 2B, not as one Mismatch."
+    }
+   ],
+   "seconds": 0.66,
+   "books_rows": 626,
+   "twob_docs": 623
+  }
+ },
+ "headline": {
+  "precision": 0.9967,
+  "recall": 0.9902,
+  "pairs_proposed": 607,
+  "pairs_correct": 605,
+  "true_pairs": 611,
+  "matched_pairs": 431,
+  "matched_wrong": 0,
+  "rows_for_review": 176,
+  "seconds": 0.62,
+  "books_rows": 626,
+  "twob_docs": 623
+ }
+}

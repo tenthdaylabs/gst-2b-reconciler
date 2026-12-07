@@ -369,7 +369,7 @@ def preview(path: str | Path, mapping: Mapping | None = None, rows: int = 5) -> 
     out["sheet"] = t.name if len(tables) > 1 else None
     out["header_row"] = t.header_bottom + 1
     # the generated sample registers carry "(sample)" in their title rows; used only to show the sample label
-    out["sample"] = any("(sample)" in _cell_text(v).lower() for r in t.rows[:t.header_top] for v in r) or \
+    out["is_sample"] = any("(sample)" in _cell_text(v).lower() for r in t.rows[:t.header_top] for v in r) or \
         any("(sample)" in _cell_text(v).lower() for r in t.rows[:3] for v in r)
     cols = sorted(t.labels)
     out["labels"] = [t.labels[c] for c in cols]

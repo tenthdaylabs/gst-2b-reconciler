@@ -180,7 +180,7 @@ function newClient() {
   dropzone($("#regdrop"), {accept: ".xlsx,.xlsm,.csv,.txt", label: "or drop the purchase register here", onFiles: async (ups) => {
     token = ups[0].token;
     const r = await api("preview-register", {token});
-    if (r.preview.sample) sample(true);
+    if (r.preview.is_sample) sample(true);
     if (!r.preview.labels.length) { $("#mapping").innerHTML = err(r.preview.error || "No headings found."); return; }
     getMap = mappingEditor($("#mapping"), token, r.preview);
     $("#save").disabled = false;

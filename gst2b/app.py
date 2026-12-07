@@ -470,6 +470,11 @@ def make_handler(store: Store, allow_any_host: bool = False):
                 return self._json({"error": str(e), **e.extra}, e.code)
             except InputError as e:
                 return self._json({"error": str(e)}, 400)
+            except Exception as e:  # noqa: BLE001  a bug: say so plainly instead of dropping the connection
+                import traceback
+                traceback.print_exc()
+                return self._json({"error": f"Something went wrong inside the tool ({e.__class__.__name__}: {e}). "
+                                            "Please report it with the file layout (no real data)."}, 500)
 
         def do_GET(self):
             self._route("GET")

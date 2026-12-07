@@ -138,3 +138,12 @@ def test_rows_without_gstin_are_left_out_and_listed(tmp_path):
                  "27AAPFU0939F1ZV,A1,01-11-2026,100,18\n,CASH-1,02-11-2026,50,9\nGrand Total,,,150,27\n")
     bk = B.read(p)
     assert len(bk.docs) == 1 and len(bk.skipped_rows) == 1
+
+
+def test_2b_with_gstr1_style_line_items_is_refused_with_a_hint(tmp_path):
+    p = tmp_path / "x.json"
+    p.write_text(json.dumps({"data": {"gstin": "27AAPFU0939F1ZV", "rtnprd": "112026", "docdata": {"b2b": [
+        {"ctin": "29AAGCB7383J1Z4", "inv": [{"inum": "A1", "dt": "01-11-2026", "itms": [{"itm_det": {"txval": 1}}]}]}]}}}))
+    with pytest.raises(InputError) as e:
+        reader_2b.read([p])
+    assert "itm_det" in str(e.value) and "GSTR-2A" in str(e.value)

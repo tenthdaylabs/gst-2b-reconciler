@@ -24,6 +24,11 @@ OUR_STATE = "36"
 PERIOD = "112026"            # November 2026
 FY, FY_LONG = "26-27", "2026-27"
 MONTH_START = date(2026, 11, 1)
+SAMPLE_GSTIN = "36AAGCB4821K1ZM"   # the invented company's GSTIN (valid check character, made-up PAN)
+NOV = {"period": "112026", "label": "November 2026", "short": "Nov 2026", "tax_period": "November", "filed": "11-12-2026",
+       "gendt": "14-12-2026", "range": "1-Nov-2026 to 30-Nov-2026", "tag": "Nov'26"}
+DEC = {"period": "122026", "label": "December 2026", "short": "Dec 2026", "tax_period": "December", "filed": "11-01-2027",
+       "gendt": "14-01-2027", "range": "1-Dec-2026 to 31-Dec-2026", "tag": "Dec'26"}
 
 # fault -> (count of truth records, expected bucket, words)
 FAULTS = {
@@ -303,7 +308,7 @@ def books_row(r: Rec) -> dict:
             "cgst": cgst, "sgst": sgst, "doc_type": r.doc_type, "value": round(taxable + igst + cgst + sgst, 2)}
 
 
-def twob_json(our: str, recs: list[Rec]) -> tuple[dict, list[dict]]:
+def twob_json(our: str, recs: list[Rec], m: dict = NOV) -> tuple[dict, list[dict]]:
     """The 2B in the portal's JSON structure, and the truth list in reading order."""
     sections = {"b2b": {}, "b2ba": {}, "cdnr": {}}
     for r in recs:
@@ -338,18 +343,18 @@ def twob_json(our: str, recs: list[Rec]) -> tuple[dict, list[dict]]:
                     d.update({"srctyp": "", "irn": "", "irngendate": ""})
                 docs.append(d)
                 order.append({"truth": r.truth, "fault": r.fault, "gstin": g, "number": r.number, "section": sec})
-            lst.append({"ctin": g, "trdnm": sup.name.upper(), "supfildt": "11-12-2026", "supprd": PERIOD,
+            lst.append({"ctin": g, "trdnm": sup.name.upper(), "supfildt": m["filed"], "supprd": m["period"],
                         ("nt" if sec == "cdnr" else "inv"): docs})
         docdata[sec] = lst
     totals = {h: round(sum(getattr(r, h) for r in recs if r.in_2b and r.doc_type != "CRN") -
                        sum(getattr(r, h) for r in recs if r.in_2b and r.doc_type == "CRN"), 2) for h in ("igst", "cgst", "sgst")}
-    data = {"data": {"gstin": our, "rtnprd": PERIOD, "version": "1.0", "gendt": "14-12-2026",
+    data = {"data": {"gstin": our, "rtnprd": m["period"], "version": "1.0", "gendt": m["gendt"],
                      "itcsumm": {"itcavl": {"nonrevsup": {**totals, "cess": 0}}},
                      "docdata": docdata}}
     return data, order
 
 
-def write_twob_excel(path: Path, our: str, data: dict) -> None:
+def write_twob_excel(path: Path, our: str, data: dict, m: dict = NOV) -> None:
     """The same 2B in the layout of the portal's Excel download (sheet names and two-row headers)."""
     import openpyxl
 
@@ -357,7 +362,7 @@ def write_twob_excel(path: Path, our: str, data: dict) -> None:
     ws = wb.active
     ws.title = "Read me"
     ws["A1"] = "Goods and Services Tax  - GSTR-2B"
-    for r, (k, v) in enumerate([("Financial Year", FY_LONG.replace("-", "-")), ("Tax Period", "November"),
+    for r, (k, v) in enumerate([("Financial Year", FY_LONG.replace("-", "-")), ("Tax Period", m["tax_period"]),
                                 ("GSTIN", our), ("Legal Name", COMPANY.upper()), ("Trade Name (if any)", COMPANY.upper())], 4):
         ws.cell(r, 1, k)
         ws.cell(r, 3, v)
@@ -406,7 +411,7 @@ def write_twob_excel(path: Path, our: str, data: dict) -> None:
         return {"36": "Telangana"}.get(code, code)
 
     def period(p):
-        return {"112026": "Nov'26"}.get(p, p)
+        return {"112026": "Nov'26", "122026": "Dec'26"}.get(p, p)
 
     def ddmm(s):
         return s.replace("-", "/")
@@ -462,7 +467,7 @@ def write_twob_excel(path: Path, our: str, data: dict) -> None:
     wb.save(path)
 
 
-def write_books(out: Path, rows: list[dict]) -> dict[str, Path]:
+def write_books(out: Path, rows: list[dict], m: dict = NOV, suffix: str = "") -> dict[str, Path]:
     import openpyxl
     from openpyxl.styles import Font
 
@@ -474,7 +479,7 @@ def write_books(out: Path, rows: list[dict]) -> dict[str, Path]:
     ws["A1"] = COMPANY
     ws["A2"] = "Hyderabad"
     ws["A4"] = "Purchase Register"
-    ws["A5"] = "1-Nov-2026 to 30-Nov-2026"
+    ws["A5"] = m["range"]
     hdr = ["Date", "Particulars", "Voucher Type", "Voucher No.", "Supplier Invoice No.", "Supplier Invoice Date",
            "GSTIN/UIN", "Value", "Input IGST", "Input CGST", "Input SGST", "Gross Total"]
     ws.append([])
@@ -489,11 +494,11 @@ def write_books(out: Path, rows: list[dict]) -> dict[str, Path]:
         ws.cell(ws.max_row, 6).number_format = "d-mmm-yy"
     ws.append(["Grand Total", None, None, None, None, None, None, round(sum(r["taxable"] for r in rows), 2), None, None, None,
                round(sum(r["value"] for r in rows), 2)])
-    paths["tally"] = out / "purchase_register_tally_like.xlsx"
+    paths["tally"] = out / f"purchase_register_tally_like{suffix}.xlsx"
     wb.save(paths["tally"])
 
     # 2. Busy-like: CSV, text dates dd-mm-yyyy, a Type column
-    paths["busy"] = out / "purchase_register_busy_like.csv"
+    paths["busy"] = out / f"purchase_register_busy_like{suffix}.csv"
     with paths["busy"].open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Date", "Vch No.", "Type", "Party Name", "GSTIN", "Party Bill No", "Party Bill Date", "Taxable Amt",
@@ -508,8 +513,8 @@ def write_books(out: Path, rows: list[dict]) -> dict[str, Path]:
     from ..normalize import money
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Nov 2026"
-    ws["A1"] = f"{COMPANY} - purchases November 2026"
+    ws.title = m["short"]
+    ws["A1"] = f"{COMPANY} - purchases {m['label']}"
     ws.merge_cells("A1:J1")
     top = ["Supplier", None, "Invoice", None, None, "Taxable Value", "Tax", None, None, "Remarks"]
     sub = ["GSTIN", "Name", "No.", "Date", "Value", None, "IGST", "CGST", "SGST/UTGST", None]
@@ -533,7 +538,7 @@ def write_books(out: Path, rows: list[dict]) -> dict[str, Path]:
                 "debit note" if r["doc_type"] == "DBN" else ""]
         for c, v in enumerate(vals, 1):
             ws.cell(r0 + i, c, v)
-    paths["plain"] = out / "purchase_register_plain.xlsx"
+    paths["plain"] = out / f"purchase_register_plain{suffix}.xlsx"
     wb.save(paths["plain"])
     return paths
 
@@ -565,12 +570,48 @@ def generate(out: str | Path, seed: int = 7) -> dict:
             "truth": str(out / "truth.json"), "books_rows": len(rows), "twob_docs": len(order_2b), "suppliers": len(sups)}
 
 
+def generate_december(out: str | Path, seed: int = 7) -> dict:
+    """The month after: suppliers who filed late now show their November invoices in December's 2B, and the
+    company has new December purchases. Used to show last month's "Only in books" being carried forward."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    our, sups, recs = build(seed)
+    late = [r for r in recs if r.fault == "late_filing"]
+    for r in late:
+        r.in_2b, r.in_books = True, False      # booked in November, filed by the supplier in December
+    rng = random.Random(seed + 200)
+    new = []
+    for i in range(160):
+        sup = rng.choice(sups)
+        n = sup.next_no
+        sup.next_no += rng.randint(1, 9)
+        taxable = round(rng.choice([rng.uniform(1500, 25000), rng.uniform(25000, 150000), rng.uniform(150000, 900000)]), 0)
+        r = Rec(f"D{i + 1:04d}", "clean", "Matched", sup, "INV", fmt_number(sup, n),
+                date(2026, 12, 1) + timedelta(days=rng.randint(0, 29)), taxable, rng.choice([5, 12, 18, 18, 18, 28]))
+        _tax(r)
+        if i < 12:
+            r.fault, r.expected = "late_filing", "Only in books"
+            r.in_2b = False
+        elif i < 22:
+            r.fault, r.expected = "date_off", "Probable"
+            r.books["dt"] = r.dt + timedelta(days=rng.choice([-2, -1, 1, 2]))
+        new.append(r)
+    data, _ = twob_json(our, late + new, DEC)
+    (out / "GSTR2B_122026_sample.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    write_twob_excel(out / "GSTR2B_122026_sample.xlsx", our, data, DEC)
+    rows = sorted((books_row(r) for r in new if r.in_books), key=lambda r: r["dt"])
+    paths = write_books(out, rows, DEC, "_dec")
+    return {"dir": str(out), "gstr2b_json": str(out / "GSTR2B_122026_sample.json"),
+            "gstr2b_xlsx": str(out / "GSTR2B_122026_sample.xlsx"), "books": {k: str(v) for k, v in paths.items()},
+            "books_rows": len(rows), "twob_docs": len(late) + sum(1 for r in new if r.in_2b), "late_from_november": len(late)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", default="sample-data")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args(argv)
-    print(json.dumps(generate(a.out, a.seed), indent=1))
+    print(json.dumps({"november": generate(a.out, a.seed), "december": generate_december(a.out, a.seed)}, indent=1))
 
 
 if __name__ == "__main__":

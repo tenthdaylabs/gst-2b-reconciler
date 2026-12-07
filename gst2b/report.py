@@ -244,23 +244,8 @@ def write_workbook(path: str | Path, res: Result, meta: dict, final: bool = Fals
     ws = wb.create_sheet("Supplier follow-up")
     header(ws, 1, ["Supplier GSTIN", "Supplier", "Documents to check", "Tax involved (books)", "Documents",
                    "Draft note (copy it if you want to; this tool sends nothing)"], [18, 28, 10, 16, 60, 100])
-    follow = {}
-    for d, _ in res.only_books:
-        follow.setdefault(d.gstin, {"name": d.supplier, "items": []})["items"].append(
-            (d, "is in our books but not in our GSTR-2B"))
-    for p in res.bucket(MISMATCH):
-        follow.setdefault(p.books.gstin, {"name": p.twob.supplier or p.books.supplier, "items": []})["items"].append(
-            (p.books, "is in our GSTR-2B with different details: " + "; ".join(p.reasons)))
-    period = period_words(meta.get("period", ""))
-    for i, (g, f) in enumerate(sorted(follow.items(), key=lambda x: -sum(d.tax for d, _ in x[1]["items"])), 2):
-        docs = f["items"]
-        lst = "\n".join(f"- {d.number} dated {_d(d)}, taxable {money(d.taxable)}, tax {money(d.tax)}: {why}" for d, why in docs)
-        note = (f"Dear {f['name'] or 'Sir/Madam'},\n\nWhile matching our purchases for {period} with our GSTR-2B, we found "
-                f"{'this document' if len(docs) == 1 else 'these documents'} from you (GSTIN {g}):\n{lst}\n\nCould you please "
-                f"check how {'it was' if len(docs) == 1 else 'they were'} reported in your GSTR-1/IFF (number, date, value, "
-                f"tax head and our GSTIN), and let us know if a correction or a late filing is planned?\n\nThank you.")
-        vals = [g, f["name"], len(docs), round(sum(d.tax for d, _ in docs), 2),
-                "; ".join(d.number for d, _ in docs), note]
+    for i, f in enumerate(followups(res, meta), 2):
+        vals = [f["gstin"], f["name"], f["count"], f["tax"], "; ".join(f["numbers"]), f["note"]]
         for c, v in enumerate(vals, 1):
             cell = ws.cell(i, c, v)
             cell.alignment = Alignment(wrap_text=True, vertical="top")
@@ -272,6 +257,31 @@ def write_workbook(path: str | Path, res: Result, meta: dict, final: bool = Fals
 
 def _d(d: Doc) -> str:
     return d.date.strftime("%d-%m-%Y") if d.date else ""
+
+
+def followups(res: Result, meta: dict) -> list[dict]:
+    """One draft note per supplier with documents to check. Used by the workbook and the app, so they agree.
+    The tool never sends these."""
+    follow: dict = {}
+    for d, _ in res.only_books:
+        follow.setdefault(d.gstin, {"name": d.supplier, "items": []})["items"].append(
+            (d, "is in our books but not in our GSTR-2B"))
+    for p in res.pairs:
+        if effective(p) == MISMATCH:
+            follow.setdefault(p.books.gstin, {"name": p.twob.supplier or p.books.supplier, "items": []})["items"].append(
+                (p.books, "is in our GSTR-2B with different details: " + "; ".join(p.reasons)))
+    period = period_words(meta.get("period", ""))
+    out = []
+    for g, f in sorted(follow.items(), key=lambda x: (-round(sum(d.tax for d, _ in x[1]["items"]), 2), x[0])):
+        docs = f["items"]
+        lst = "\n".join(f"- {d.number} dated {_d(d)}, taxable {money(d.taxable)}, tax {money(d.tax)}: {why}" for d, why in docs)
+        note = (f"Dear {f['name'] or 'Sir/Madam'},\n\nWhile matching our purchases for {period} with our GSTR-2B, we found "
+                f"{'this document' if len(docs) == 1 else 'these documents'} from you (GSTIN {g}):\n{lst}\n\nCould you please "
+                f"check how {'it was' if len(docs) == 1 else 'they were'} reported in your GSTR-1/IFF (number, date, value, "
+                f"tax head and our GSTIN), and let us know if a correction or a late filing is planned?\n\nThank you.")
+        out.append({"gstin": g, "name": f["name"], "count": len(docs), "tax": round(sum(d.tax for d, _ in docs), 2),
+                    "numbers": [d.number for d, _ in docs], "note": note})
+    return out
 
 
 def write_audit(path: str | Path, res: Result, meta: dict, decisions: dict | None = None) -> Path:

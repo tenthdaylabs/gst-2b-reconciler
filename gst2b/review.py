@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .match import BUCKETS, MISMATCH, ONLY_2B, ONLY_BOOKS, PROBABLE, Result, apply_decisions
 from .normalize import money
-from .report import period_words, summary, write_audit, write_workbook
+from .report import followups, period_words, summary, write_audit, write_workbook
 
 STATIC = Path(__file__).parent / "static"
 
@@ -21,6 +21,7 @@ STATIC = Path(__file__).parent / "static"
 def _doc(d) -> dict:
     r = d.as_row()
     r["taxable_text"] = money(d.taxable)
+    r["carried"] = d.section == "carried"
     for h in ("igst", "cgst", "sgst", "cess", "tax"):
         r[h + "_text"] = money(r[h])
     return r
@@ -83,7 +84,8 @@ class Session:
         return {"meta": {**{k: v for k, v in self.meta.items() if k != "decision_log"},
                          "period_words": period_words(self.meta.get("period", ""))},
                 "summary": S, "buckets": pairs, "final_path": str(self.final_path) if self.final_path else "",
-                "has_eval": bool(self.eval_report)}
+                "has_eval": bool(self.eval_report), "followups": followups(final, self.meta),
+                "decided": len(self.decisions)}
 
     def decide(self, key: str, decision: str) -> dict:
         with self.lock:

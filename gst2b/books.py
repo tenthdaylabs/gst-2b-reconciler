@@ -348,3 +348,69 @@ def missing_message(path: Path, t: Table, found: dict, missing: list[str]) -> st
     return (f"{path.name}: could not find column(s) for {', '.join(words)}. Header seen (sheet '{t.name}', row "
             f"{t.header_bottom + 1}): {describe_labels(t)}. Found so far: {got}. Write the right column names in the "
             f"client's mapping.yaml (run 'gst2b init <client> --books {path.name}' to make one).")
+
+
+def preview(path: str | Path, mapping: Mapping | None = None, rows: int = 5) -> dict:
+    """What the mapping screen shows: the headings found, the field each one is used for, a few rows, and whether the
+    whole file reads with that mapping. Never raises for a file problem; the message goes in 'error'."""
+    path = Path(path)
+    out: dict = {"file": path.name, "labels": [], "mapping": {}, "missing": [], "sample": [], "rows_read": 0,
+                 "left_out": [], "error": "", "sheet": None, "sheets": [], "header_row": None, "fields": [
+                     {"field": f, "words": FIELD_WORDS[f], "needed": f in REQUIRED} for f in
+                     ["gstin", "number", "date", "taxable", "igst", "cgst", "sgst", "cess", "value", "doc_type", "supplier"]]}
+    try:
+        tables = load_tables(path)
+        out["sheets"] = [t.name for t in tables]
+        t = pick_table(tables, mapping.sheet if mapping else None)
+        find_header(t)
+    except InputError as e:
+        out["error"] = str(e)
+        return out
+    out["sheet"] = t.name if len(tables) > 1 else None
+    out["header_row"] = t.header_bottom + 1
+    # the generated sample registers carry "(sample)" in their title rows; used only to show the sample label
+    out["sample"] = any("(sample)" in _cell_text(v).lower() for r in t.rows[:t.header_top] for v in r) or \
+        any("(sample)" in _cell_text(v).lower() for r in t.rows[:3] for v in r)
+    cols = sorted(t.labels)
+    out["labels"] = [t.labels[c] for c in cols]
+    detected, missing = detect(t)
+    use = dict(mapping.columns) if mapping else detected
+    out["mapping"] = use
+    out["detected"] = detected
+    miss = [f for f in REQUIRED if f not in use]
+    if not any(f in use for f in TAX_FIELDS):
+        miss.append("igst/cgst/sgst")
+    out["missing"] = miss
+    for i in range(t.header_bottom + 1, min(len(t.rows), t.header_bottom + 1 + 40)):
+        row = t.rows[i]
+        vals = [_cell_text(row[c]) if c < len(row) else "" for c in cols]
+        if any(vals):
+            out["sample"].append([str(v.date()) if hasattr(v, "date") and not isinstance(v, str) else v for v in
+                                  ([row[c] if c < len(row) else "" for c in cols])])
+            out["sample"][-1] = [_show(v) for v in out["sample"][-1]]
+        if len(out["sample"]) >= rows:
+            break
+    if not miss:
+        try:
+            m = mapping or Mapping(columns=use, sheet=out["sheet"])
+            bk = read(path, m)
+            out["rows_read"] = len(bk.docs)
+            out["left_out"] = bk.skipped_rows
+            out["credit_notes"] = sum(1 for d in bk.docs if d.doc_type == CRN)
+            out["debit_notes"] = sum(1 for d in bk.docs if d.doc_type == DBN)
+        except InputError as e:
+            out["error"] = str(e)
+    return out
+
+
+def _show(v) -> str:
+    from datetime import date, datetime
+    if v is None:
+        return ""
+    if isinstance(v, datetime):
+        return v.strftime("%d-%m-%Y")
+    if isinstance(v, date):
+        return v.strftime("%d-%m-%Y")
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v).strip()

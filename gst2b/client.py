@@ -13,13 +13,14 @@ FILE = "gst2b.yaml"
 
 TEMPLATE = """\
 # GSTR-2B reconciler: settings for one client. Plain text; edit it in any editor.
-# Made by 'gst2b init' on {today}. Keep one folder per client (per GSTIN).
+# Made by gst2b on {today}. Keep one folder per client (per GSTIN).
 
-client: "{name}"
+client: {name_yaml}
+gstin: {gstin_yaml}             # the client's own GSTIN; the 2B must be for this GSTIN
 
 # Where the purchase register columns are. Write the column heading exactly as it appears in your export
 # (for a two-row merged heading, write both parts joined with ' | ', for example "Invoice | No.").
-# 'gst2b init {name} --books <your export>' fills this in from the file and shows you what it found.
+# The app's Columns page, or 'gst2b init <this folder> --books <your export>', fills this in from the file and shows you what it found.
 books:
   sheet: {sheet}              # sheet name in the Excel file; null = the sheet that looks like a register
   date_order: day-first       # day-first (05/11/2026 = 5 November) or month-first
@@ -45,17 +46,28 @@ tolerances:
 FIELD_ORDER = ["gstin", "number", "date", "taxable", "igst", "cgst", "sgst", "cess", "value", "doc_type", "supplier"]
 
 
-def render(name: str, mapping: Mapping | None, tolerances: dict | None = None, today: str = "") -> str:
+def _y(v) -> str:
+    return yaml.safe_dump(v, default_flow_style=True, allow_unicode=True).strip().removesuffix("...").strip() if v else "null"
+
+
+def render(name: str, mapping: Mapping | None, tolerances: dict | None = None, today: str = "", gstin: str = "") -> str:
     t = {**DEFAULT_TOLERANCES, **(tolerances or {})}
     lines = []
     cols = mapping.columns if mapping else {}
     for f in FIELD_ORDER:
         v = cols.get(f)
         req = " (needed)" if f in ("gstin", "number", "date", "taxable") else ""
-        val = yaml.safe_dump(v, default_flow_style=True, allow_unicode=True).strip().removesuffix("...").strip() if v else "null"
+        val = _y(v)
         lines.append(f"    {f + ':':<10} {val:<32} # {FIELD_WORDS[f]}{req}")
     sheet = yaml.safe_dump(mapping.sheet, default_flow_style=True).strip().removesuffix("...").strip() if mapping and mapping.sheet else "null"
-    return TEMPLATE.format(today=today, name=name, sheet=sheet, columns="\n".join(lines), **t)
+    out = TEMPLATE.format(today=today, name=name, name_yaml=_y(name), gstin_yaml=_y(gstin), sheet=sheet,
+                          columns="\n".join(lines), **t)
+    if mapping:
+        out = out.replace("  date_order: day-first ", f"  date_order: {mapping.date_order} ")
+        out = out.replace('credit_note_words: ["credit"]', f"credit_note_words: {_y(mapping.credit_words)}")
+        out = out.replace('debit_note_words: ["debit"]', f"debit_note_words: {_y(mapping.debit_words)}")
+        out = out.replace("skip_document_types: []", f"skip_document_types: {_y(mapping.skip_words) if mapping.skip_words else '[]'}")
+    return out
 
 
 def load(folder: str | Path) -> tuple[dict, Mapping | None, dict]:
@@ -77,9 +89,17 @@ def load(folder: str | Path) -> tuple[dict, Mapping | None, dict]:
     return data, mapping, tol
 
 
-def save_mapping(folder: str | Path, mapping: Mapping, tolerances: dict | None, today: str) -> Path:
+def save_mapping(folder: str | Path, mapping: Mapping, tolerances: dict | None, today: str, name: str | None = None,
+                 gstin: str | None = None) -> Path:
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / FILE
-    f.write_text(render(folder.name, mapping, tolerances, today), encoding="utf-8")
+    if (name is None or gstin is None) and f.exists():
+        try:
+            old = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            old = {}
+        name = name if name is not None else old.get("client")
+        gstin = gstin if gstin is not None else old.get("gstin")
+    f.write_text(render(name or folder.name, mapping, tolerances, today, gstin or ""), encoding="utf-8")
     return f

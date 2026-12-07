@@ -76,7 +76,7 @@ def read_carry(path: Path, start: int) -> list[Doc]:
 
 
 def do_run(twob_paths: list[str], books_path: str, client_dir: str | None, out_dir: str | None, carry: str | None,
-           assume_yes: bool, sample: bool = False, quiet: bool = False) -> dict:
+           assume_yes: bool, sample: bool = False, quiet: bool = False, write: bool = True) -> dict:
     t0 = time.perf_counter()
     mapping, tol = None, dict(DEFAULT_TOLERANCES)
     if client_dir and (Path(client_dir) / C.FILE).exists():
@@ -112,9 +112,12 @@ def do_run(twob_paths: list[str], books_path: str, client_dir: str | None, out_d
             "tool_version": __version__, "skipped": twob.skipped, "rejected": twob.rejected, "books_skipped": bk.skipped_rows,
             "sample": sample, "mapping": mapping.to_dict(),
             "inputs_sha256": {Path(p).name: file_sha(p) for p in [*twob_paths, books_path] + ([carry] if carry else [])}}
-    wb = write_workbook(out / f"{base}_draft.xlsx", res, meta)
-    audit = write_audit(out / f"{base}_audit.json", res, meta)
-    run_file = out / f"{base}_run.json"
+    wb, audit, run_file = out / f"{base}_draft.xlsx", out / f"{base}_audit.json", out / f"{base}_run.json"
+    if not write:
+        return {"result": res, "meta": meta, "workbook": wb, "audit": audit, "run_file": run_file, "out": out, "base": base,
+                "seconds": secs, "summary": summary(res)}
+    wb = write_workbook(wb, res, meta)
+    audit = write_audit(audit, res, meta)
     run_file.write_text(json.dumps({"gstr2b": [str(Path(p).resolve()) for p in twob_paths], "books": str(Path(books_path).resolve()),
                                     "client": str(Path(client_dir).resolve()) if client_dir else None,
                                     "carry": str(Path(carry).resolve()) if carry else None, "out": str(out.resolve()),
@@ -292,6 +295,14 @@ def cmd_evaluate(a):
     return 0
 
 
+def cmd_app(a):
+    from .app import Store, default_data_dir, serve
+
+    store = Store(a.data or default_data_dir())
+    serve(store, a.port, not a.no_browser, host=a.host)
+    return 0
+
+
 def cmd_generate(a):
     from .samples.generate import generate
 
@@ -304,6 +315,13 @@ def main(argv=None) -> int:
                                  "Runs on your machine; sends nothing anywhere.")
     ap.add_argument("--version", action="version", version=f"gst2b {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("app", help="open the app in your browser: clients, months, review, workbook (start here)")
+    p.add_argument("--data", help="folder for clients and months (default: gst2b-data in your home folder)")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1, this computer only)")
+    p.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    p.set_defaults(fn=cmd_app)
 
     p = sub.add_parser("demo", help="run everything on generated sample data, no setup")
     p.add_argument("--dir", default="gst2b-demo", help="folder for the sample data and the result (default gst2b-demo)")
@@ -353,7 +371,7 @@ def main(argv=None) -> int:
     p.add_argument("--seed", type=int, default=7)
     p.set_defaults(fn=cmd_evaluate)
 
-    p = sub.add_parser("generate", help="write the generated sample month to a folder")
+    p = sub.add_parser("generate", help="write the generated sample months (November and December) to a folder")
     p.add_argument("--out", default="sample-data")
     p.add_argument("--seed", type=int, default=7)
     p.set_defaults(fn=cmd_generate)

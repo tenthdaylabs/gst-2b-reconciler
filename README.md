@@ -17,6 +17,12 @@ portal.** If your file is refused, the message says what was expected and what w
 
 Last verified: 2026-12-07
 
+## Demo
+
+https://github.com/user-attachments/assets/bfd65ed5-0dd8-4949-8a71-b1aee30187bd
+
+The full demo, 67 seconds, sample data only. Also on YouTube: https://youtube.com/shorts/0sgk5T7J9Kg
+
 ## Start it
 
 You need Python 3.10 or newer ([python.org](https://www.python.org/downloads/); on Windows tick "Add python.exe to PATH").
@@ -175,8 +181,9 @@ cases, not as a promise.
 
 Other limits:
 
-- The Dockerfile and compose file have not been built and run yet (no container engine on the machine used to
-  build this). Python and the double-click start have been tested.
+- The container image is built in the automated checks on every change, and the app is started in it and asked
+  for its home page. A full month has not been run inside the container, and `docker compose up` has not been
+  tried. Python and the double-click start have been tested.
 - The app has one person at a time in mind. Two people working on the same data folder at once is not handled.
 - There is no login. Anyone who can use the computer can open the page while the app runs.
 - Version 0.2 reconciles B2B invoices, B2BA amendments, and credit and debit notes (CDNR, CDNRA). ISD, imports

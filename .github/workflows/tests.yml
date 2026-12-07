@@ -19,8 +19,8 @@ jobs:
           - os: windows-latest
             python-version: "3.12"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
@@ -31,7 +31,7 @@ jobs:
         run: gst2b demo --dir ci-demo --no-open
       - name: Evaluation
         run: gst2b evaluate --out ci-report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: evaluation-${{ matrix.os }}-${{ matrix.python-version }}
           path: ci-report/*.md
@@ -39,7 +39,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image
         run: docker build -t gst2b .
       - name: The command line works in the container

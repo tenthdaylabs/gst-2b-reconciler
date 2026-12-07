@@ -35,3 +35,22 @@ jobs:
         with:
           name: evaluation-${{ matrix.os }}-${{ matrix.python-version }}
           path: ci-report/*.md
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t gst2b .
+      - name: The command line works in the container
+        run: docker run --rm gst2b --version
+      - name: The app answers from the container
+        run: |
+          mkdir -p gst2b-data && chmod 777 gst2b-data
+          docker run -d --name gst2b-app -p 127.0.0.1:8765:8765 -v "$PWD/gst2b-data:/data" gst2b
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then echo "the app answered"; exit 0; fi
+            sleep 2
+          done
+          docker logs gst2b-app
+          exit 1

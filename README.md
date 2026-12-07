@@ -1,51 +1,87 @@
 # GSTR-2B reconciler
 
-Matches the purchase invoices in your books against GSTR-2B, the statement of what your suppliers reported, and
-tells you which ones agree, which ones nearly agree, and which ones are missing on either side.
+The monthly GSTR-2B reconciliation, done in your browser on your own computer. It matches the purchase invoices in
+your books against GSTR-2B (what your suppliers reported), shows which ones agree, which ones nearly agree, and
+which ones are missing on either side, and gives you one Excel workbook for the month.
 
-For an Indian GST-registered business, its accountant, or a CA firm doing this every month for many clients.
+For an Indian GST-registered business, its accountant, or a CA firm that does this every month for many clients.
 Today this is hours of Excel work, mostly because invoice numbers, dates and amounts rarely match exactly.
 
-It runs on your own computer. It reads two files, writes one Excel workbook and an audit log, and sends nothing
-anywhere. **A person approves every probable match.**
+Everything stays on your computer. The app reads the files you give it, writes a workbook and an audit log in its
+own data folder, and sends nothing anywhere. **A person approves every probable match.** It never files anything.
 
-**What has been tested:** the readers follow the published structure of the GSTR-2B JSON and Excel downloads
-(sources in [docs/FORMATS.md](docs/FORMATS.md)) and have been run on files generated from that structure and on
-public sample files from another open source project. **They have not yet been run on a real 2B downloaded from the
-portal.** If your file is refused, the message says what was not recognised; please open an issue.
+**What has been tested:** the 2B readers follow the published structure of the GSTR-2B JSON and Excel downloads and
+have been run on files generated from that structure and on public sample files from other open source projects
+(list in [docs/FORMATS.md](docs/FORMATS.md)). **They have not yet been run on a real 2B downloaded from the
+portal.** If your file is refused, the message says what was expected and what was seen; please open an issue.
 
-Last verified: 2026-12-05
+Last verified: 2026-12-07
 
-## Two minute quick start
+## Start it
 
-You need Python 3.10 or newer.
+You need Python 3.10 or newer ([python.org](https://www.python.org/downloads/); on Windows tick "Add python.exe to PATH").
 
-```
-pipx install ./gst-2b-reconciler      # the downloaded repository folder (or: pip install . inside it)
-gst2b demo --review
-```
+**Double-click way (Windows):** download this repository (Code, Download ZIP), unzip it, double-click `run.bat`.
+The first start sets itself up (a minute or two), then your browser opens the app. Linux or macOS: `./run.sh`.
 
-`demo` makes an invented company's month (40 invented suppliers, 623 documents in 2B, 626 rows in the books, with
-planted mistakes), reconciles it, writes the workbook, prints where it is, and opens the review page in your browser.
-
-On Windows without pipx: download the repository, double-click `run.bat`. On Linux or macOS: `./run.sh`. Both make a
-`.venv` folder the first time and then run the demo. With a container: `docker build -t gst2b .` then
-`docker run --rm -v "$PWD:/data" gst2b run --gstr2b /data/2B.json --books /data/purchases.xlsx --out /data/out --yes`.
-
-Your own data, first month:
+**One command:**
 
 ```
-gst2b init clients/acme --books purchase_register_nov.xlsx     # finds your columns, shows them, saves them
-gst2b run --client clients/acme --gstr2b returns_112026_R2B_36XXXXX.json --books purchase_register_nov.xlsx --review
+pipx install git+https://github.com/tenthdaylabs/gst-2b-reconciler
+gst2b app
 ```
 
-Next month it is one command, because the column mapping is saved in `clients/acme/gst2b.yaml`. Or put the two
-files in `clients/acme/inbox/` and leave `gst2b watch clients/acme` running: it makes the workbook whenever both
-files are there. It only reads the inbox.
+**Container:** `docker compose up` in the repository folder, or
+`docker run --rm -p 127.0.0.1:8765:8765 -v "$PWD/gst2b-data:/data" gst2b` after `docker build -t gst2b .`,
+then open http://127.0.0.1:8765.
+
+The app opens at http://127.0.0.1:8765. Keep its window open while you work. Your clients and months are kept in
+the folder `gst2b-data` in your home folder (`gst2b app --data <folder>` to use another one, for example a shared
+drive that is backed up).
+
+New to it? Click **Try the sample month** on the first page. It runs the whole job on an invented company
+(40 invented suppliers, 623 documents in 2B, 626 rows in the books, with planted mistakes) so you can see the result
+before you use your own files.
+
+## The monthly job
+
+**Once per client: New client.** Type the client's name and GSTIN (the check character is checked as you type) and
+drop one purchase register exported from their accounting software (Excel or CSV, any layout). The app shows every
+field it needs, the column of your file it found for it, and the first rows of that column. If one is wrong, pick
+the right column from the list; the number of rows that read correctly updates at once. Nothing is guessed
+silently. Saving writes the client's settings file, `gst2b.yaml`, the same file the command line uses.
+
+**Every month: New month.** Drop the 2B file from the portal (the .json is best; the 2B Excel works too; a big 2B
+in several .json files, drop them all) and that month's purchase register. Before anything runs, the app shows:
+
+- the GSTIN and the month written inside the 2B, and whether that GSTIN is this client's (a 2B for another GSTIN is
+  refused),
+- how many documents it found per section, and how many rows of the register it read,
+- what it could not understand, in plain words: what it expected, what it saw, and what to try (for example "Fix
+  the columns" when the export layout has changed),
+- last month's documents that are still "Only in books". They are brought into this month automatically and
+  marked **carried**, because suppliers often file late. A switch leaves them out.
+
+Then **Match**. You get:
+
+1. **The summary on screen.** Documents, tax and taxable value per bucket for your books and for 2B, totals that
+   tie out, and tax in books against tax in 2B. These are the numbers the workbook has.
+2. **The review.** Each probable match side by side, with the differing values marked and the difference in words
+   ("Date differs by 2 days (books 27-11-2026, 2B 29-11-2026)"). Tick it or reject it. A ticked one counts as
+   Matched; a rejected one goes back to the two "Only in" lists.
+3. **Write final workbook**, and a download button for it, the draft, the audit log and your decisions.
+4. **Supplier follow-up.** One draft note per supplier for the documents to check, with a Copy button. You send it
+   yourself if you want to. The app sends nothing.
+
+**History.** Each client's page lists the months done, what is still to review, and the workbook, audit log and
+decisions of each month. Any month can be reopened and its review continued. If you run a month again, the earlier
+run is kept in a folder next to it.
+
+**Columns.** If a client's software export changes, open Columns on the client's page and drop a new export.
 
 ## What you get
 
-One Excel workbook:
+One Excel workbook per month:
 
 | Sheet | What is in it |
 |---|---|
@@ -58,11 +94,11 @@ One Excel workbook:
 | Supplier follow-up | One row per supplier with the documents to check and a draft note you can copy. Nothing is sent |
 
 And a JSON audit log: every pair the tool considered, its score and the parts of the score, every document left
-unpaired and why, the settings, a fingerprint (SHA-256) of each input file, and every tick or reject a person made.
+unpaired and why, the settings, a fingerprint (SHA-256) of each input file, and every tick or reject.
 
-The review page shows each probable match side by side with the differing values marked and the differences in
-words ("Date differs by 2 days (books 03-11-2026, 2B 05-11-2026)"). Tick or reject each one, then "Write final
-workbook". Probable matches nobody reviewed stay in the Probable sheet. The page listens on 127.0.0.1 only.
+Where it is all kept: `gst2b-data/clients/<client>/gst2b.yaml` (settings) and
+`gst2b-data/clients/<client>/months/<MMYYYY>/` (copies of that month's input files, the workbooks, the audit log,
+the decisions). Your original files are never changed.
 
 ## How matching works
 
@@ -85,30 +121,7 @@ Rs 10 and 5 days, by default. Same files and same settings give the same result 
 Last month's leftovers: `gst2b run ... --carry last_month_final.xlsx` adds the earlier "Only in books" rows back in,
 so an invoice the supplier filed late gets paired when it shows up.
 
-## Map your own purchase register
-
-Every accounting program exports different columns. `gst2b init <client> --books <export>` finds the header row,
-joins two-row merged headings ("Invoice | No."), matches the headings against word lists, prints what it found and
-writes a commented `gst2b.yaml`:
-
-```yaml
-books:
-  columns:
-    gstin:     GSTIN/UIN                 # supplier GSTIN (needed)
-    number:    Supplier Invoice No.      # supplier's invoice number (needed)
-    date:      Supplier Invoice Date     # supplier's invoice date (needed)
-    taxable:   Value                     # taxable value (needed)
-    igst:      Input IGST
-    ...
-```
-
-Fix any line by typing the heading as it appears in your file. If a column is not found, the tool stops and prints
-the headings it saw, column by column. It does not guess. Rows with no GSTIN (unregistered suppliers, imports) are
-left out and listed. Negative amounts, or a document type containing "credit", mean a credit note; you can change
-the words (some software records a purchase return as your own "Debit Note", which matches the supplier's credit
-note; the file explains this).
-
-## What the tool never does
+## What it never does
 
 - It never says input tax credit is "eligible" or can be claimed. It says "matched" or "not matched". Whether credit
   can be claimed is a decision for you or your CA. The 2B's own "ITC availability" field is copied as it is.
@@ -120,15 +133,18 @@ note; the file explains this).
 
 ## Privacy
 
-Everything stays on your computer. Purchase data and GSTINs are read from your files and written to your output
-folder. The review page is served on 127.0.0.1 and is not reachable from other machines unless you start it with
-`--host 0.0.0.0` yourself (for example inside a container). Do not commit client files to a public repository; the
-`.gitignore` already leaves out `clients/`, `gst2b-out/` and `gst2b-demo/`.
+Everything stays on your computer. The app listens on 127.0.0.1 only, answers only requests addressed to
+127.0.0.1 or localhost, refuses changes that do not come from its own page, makes no outside calls and has no
+telemetry. Fonts are bundled. Purchase data and GSTINs are read from your files and kept in your data folder. In
+the container it listens inside the container on all addresses so the port mapping works; the `127.0.0.1:` in the
+port mapping keeps it reachable from your computer only. Do not commit client data to a public repository; the
+`.gitignore` leaves out `gst2b-data/`, `clients/`, `gst2b-out/` and `gst2b-demo/`.
 
 ## Measured, and what still fails
 
 `gst2b evaluate` generates the invented month again (seed 7), runs it, and compares with the known answer. On
-2026-12-05 ([report](reports/2026-12-05-evaluation.md)):
+2026-12-05 ([report](reports/2026-12-05-evaluation.md)); run again on 2026-12-07 with version 0.2, the same
+numbers (the seconds vary by machine):
 
 | Register layout | 2B file | Precision | Recall | Wrong pairs put in Matched | Rows for a person | Seconds |
 |---|---|---|---|---|---|---|
@@ -150,8 +166,8 @@ Every planted fault was caught except these, which are shown plainly:
   value, the score falls below the line. The document shows once in Only in books and once in Only in 2B, instead of
   as one Mismatch.
 - **Debit notes in a register with no document type column (6 of 6 missed in the plain layout).** They are read as
-  invoices, so they never meet the 2B debit notes. Map the column that says "debit note" (here "Remarks") as the
-  document type in `gst2b.yaml` and they pair.
+  invoices, so they never meet the 2B debit notes. On the Columns screen, choose the column that says "debit note"
+  (here "Remarks") for document type and they pair: the sample client in the demo video does exactly that.
 
 This is data I made, with faults I planted. Real books will have problems I did not think of, and the 176 rows for
 review are high because a third of the sample has a planted fault. Treat the numbers as what it can do on known
@@ -159,7 +175,11 @@ cases, not as a promise.
 
 Other limits:
 
-- Version 0.1 reconciles B2B invoices, B2BA amendments, and credit and debit notes (CDNR, CDNRA). ISD, imports
+- The Dockerfile and compose file have not been built and run yet (no container engine on the machine used to
+  build this). Python and the double-click start have been tested.
+- The app has one person at a time in mind. Two people working on the same data folder at once is not handled.
+- There is no login. Anyone who can use the computer can open the page while the app runs.
+- Version 0.2 reconciles B2B invoices, B2BA amendments, and credit and debit notes (CDNR, CDNRA). ISD, imports
   (IMPG, IMPGSEZ) and e-commerce operator sections are counted on the Summary sheet but not reconciled. Documents
   rejected on IMS are counted only.
 - One GSTIN and one return period per run. Several JSON files of the same 2B are joined.
@@ -169,17 +189,22 @@ Other limits:
 - The GSTIN second look only finds typos of one or two characters or the same PAN.
 - Reverse charge documents are matched like any other; the flag is kept in the audit log.
 
-## Commands
+## Command line (for people who script it)
+
+The app and the command line use the same settings file and give the same results.
 
 | Command | What it does |
 |---|---|
-| `gst2b demo [--review]` | Sample month, reconcile, workbook, optional review page |
+| `gst2b app [--data DIR] [--port N]` | The app in the browser (what run.bat and run.sh start) |
+| `gst2b demo [--review]` | Sample month, reconcile, workbook, optional review page, no setup |
 | `gst2b init <client> [--books FILE]` | Client folder with a commented `gst2b.yaml`, `inbox/` and `out/` |
-| `gst2b run --gstr2b FILE... --books FILE [--client DIR] [--carry FILE] [--review]` | The real job |
-| `gst2b review <..._run.json>` | Open the review page for an earlier run (ticks are kept in `..._decisions.json`) |
-| `gst2b watch <client> [--once]` | Run when a 2B file and a register appear in the inbox |
+| `gst2b run --gstr2b FILE... --books FILE [--client DIR] [--carry FILE] [--review]` | One month |
+| `gst2b review <..._run.json>` | Review page for an earlier command line run |
+| `gst2b watch <client> [--once]` | Run whenever a 2B file and a register appear in `<client>/inbox` (read only) |
 | `gst2b evaluate` | Measure on generated data with known answers; dated report in `reports/` |
-| `gst2b generate --out DIR` | Write the sample month (2B JSON and Excel, three register layouts, ground truth) |
+| `gst2b generate --out DIR` | Write the sample months (November and December; 2B JSON and Excel, three register layouts) |
+
+A client folder made by the app (`gst2b-data/clients/<client>`) works with `--client` as it is.
 
 Development: `pip install -e .[dev]`, `python -m pytest`. The demo video clips are recorded with
 `python scripts/record_demo.py --out recordings` (needs `python -m playwright install chromium` and ffmpeg).

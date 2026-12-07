@@ -1,22 +1,28 @@
-"""Record the demo clips with Playwright at a 1000 x 1400 viewport.
+"""Record the demo clips of the app with Playwright, 1080 px wide.
 
     python scripts/record_demo.py --out recordings
 
-Generates the sample month, runs the reconciliation and the evaluation for real, starts the review page,
-and drives it at a human pace with a visible pointer. Writes for each clip an h264 mp4 at 30 fps plus PNG
-stills, the real terminal output of `gst2b demo` and `gst2b evaluate`, PNG pictures of the finished
-workbook's Summary and Mismatch sheets (drawn from the workbook cells), and facts.json with every number.
+Starts the app on an empty data folder, generates the sample months, and drives the real app at a calm pace with a
+visible pointer: a new client from a register (one column corrected), November, the summary and the same numbers
+in the workbook, a review of two probable matches, the supplier follow-up, December with last month's documents
+carried forward, and the client list. Also records a terminal clip that replays the real output of a clean install
+and of the app starting. Writes h264 mp4 files at 30 fps, full-size PNG stills of each screen, and facts.json with
+every number shown and where it comes from.
 
-Needs: pip install -e .[dev], python -m playwright install chromium, ffmpeg.
+Needs: pip install -e .[dev], python -m playwright install chromium, ffmpeg, pipx (for the install clip).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import base64
+import html as htmlmod
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -24,12 +30,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from gst2b.cli import do_run  # noqa: E402
-from gst2b.evaluate import evaluate  # noqa: E402
-from gst2b.review import Session, serve  # noqa: E402
-from gst2b.samples.generate import generate  # noqa: E402
+from gst2b.app import Store, serve  # noqa: E402
+from gst2b.samples.generate import SAMPLE_GSTIN, generate, generate_december  # noqa: E402
 
-W, H, FPS = 1000, 1400, 30
+W, H, FPS = 1080, 1400, 30
 
 POINTER = """
 (() => {
@@ -127,150 +131,8 @@ class Human:
             await self.p.wait_for_timeout(30)
 
 
-def pick_cards(state: dict) -> dict:
-    """The hard probable matches shown in clip 2, chosen from the real run by their reasons."""
-    pr = state["buckets"]["Probable"]
-    def first(pred):
-        return next((p for p in pr if pred(p)), None)
-    return {
-        "number": first(lambda p: p["kind"] == "number" and "prefix" not in " ".join(p["reasons"]) and "/" in p["twob"]["number"]
-                        and "last digits" not in " ".join(p["reasons"]) and "fits just as well" not in " ".join(p["reasons"])),
-        "date": first(lambda p: p["kind"] == "date" and "by 2 days" in p["reasons"][0]),
-        "rounding": first(lambda p: p["kind"] == "rounding" and "1.00" in " ".join(p["reasons"])),
-        "rival": first(lambda p: "fits just as well" in " ".join(p["reasons"])),
-    }
-
-
-def cid(p) -> str:
-    return "#p-" + p["key"].replace("|", "-")
-
-
-async def record(out: Path, base: str, session: Session, facts: dict):
-    from playwright.async_api import async_playwright
-
-    stills = out / "stills"
-    stills.mkdir(parents=True, exist_ok=True)
-    async with async_playwright() as pw:
-        browser = await pw.chromium.launch()
-        ctx = await browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=1)
-        await ctx.add_init_script(POINTER)
-        page = await ctx.new_page()
-        cdp = await ctx.new_cdp_session(page)
-        rec, hu = Recorder(page, cdp), Human(page)
-
-        async def still(name):
-            await page.screenshot(path=str(stills / f"{name}.png"))
-
-        # ------------------------------------------------ clip 1: the run's summary and buckets
-        await page.goto(base)
-        await page.wait_for_selector("#summary")
-        await page.evaluate("document.fonts.ready")
-        await hu.move(500, 260, 10)
-        await rec.start()
-        await hu.wait(1500)
-        for row in range(1, 6):
-            await hu.to(f".sum tbody tr:nth-child({row}) td:first-child", 500)
-            await hu.wait(650)
-        await hu.to(".sum tr.total td:nth-child(3)", 600)
-        await hu.wait(900)
-        await hu.to(".sum tr.total td:nth-child(5)", 600)
-        await hu.wait(900)
-        await hu.to("#tie", 700, dx=0.3)
-        await hu.wait(1800)
-        await still("01a_summary")
-        await hu.to(".taxline div:nth-child(3)", 700)
-        await hu.wait(1400)
-        for t in ("Mismatch", "Only in books", "Only in 2B"):
-            await hu.click(f'.tab[data-tab="{t}"]', after=500)
-            await hu.scroll_to("#tabs", 40, 900)
-            await hu.wait(1700)
-            if t == "Mismatch":
-                await still("01b_mismatch")
-        await hu.click('.tab[data-tab="Probable"]', after=600)
-        await hu.wait(1200)
-        await still("01c_probable_list")
-        facts["clips"]["01_run"] = {"seconds": await rec.stop(out / "01_run.mp4")}
-
-        # ------------------------------------------------ clip 2: a person reviews hard probable matches
-        await page.goto(base)
-        await page.wait_for_selector("#summary")
-        await page.evaluate("document.fonts.ready")
-        await hu.scroll_to("#tabs", 30, 10)
-        cards = facts["review_cards"]
-        await hu.move(500, 300, 10)
-        await rec.start()
-        await hu.wait(1200)
-        decided = []
-
-        async def review(kind_chip, card, decision, name):
-            if kind_chip:
-                await hu.click(f'[data-kind="{kind_chip}"]', after=500)
-            sel = cid(card)
-            await hu.scroll_to(sel, 150, 1000)
-            await hu.wait(600)
-            for lab in ("number", "date", "taxable"):
-                pass
-            diffs = page.locator(f"{sel} .v.diff")
-            n = await diffs.count()
-            for i in range(min(n, 4)):
-                box = await diffs.nth(i).bounding_box()
-                await hu.move(box["x"] + 40, box["y"] + box["height"] / 2, 450)
-                await hu.wait(500)
-            await hu.to(f"{sel} .why li", 600, dx=0.25)
-            await hu.wait(2600)
-            await still(f"02_{name}_before")
-            btn = "[data-yes]" if decision == "accepted" else "[data-no]"
-            await hu.click(f"{sel} {btn}", after=900)
-            await still(f"02_{name}_after")
-            decided.append({"card": name, "key": card["key"], "decision": decision, "reasons": card["reasons"],
-                            "books": card["books"]["number"], "twob": card["twob"]["number"]})
-            await hu.wait(900)
-
-        await review("number", cards["number"], "accepted", "a_number")
-        await review("date", cards["date"], "accepted", "b_date")
-        await review("rounding", cards["rounding"], "accepted", "c_rounding")
-        if cards.get("rival"):
-            await review("number", cards["rival"], "rejected", "d_rival")
-        await hu.click("#finish", after=1500)
-        await page.wait_for_selector("#done")
-        await hu.to("#done", 700, dx=0.3)
-        await hu.wait(2200)
-        await still("02e_final_written")
-        facts["clips"]["02_probable"] = {"seconds": await rec.stop(out / "02_probable.mp4"), "decisions": decided}
-
-        # ------------------------------------------------ clip 3: the evaluation result
-        await page.goto(base + "#eval")
-        await page.wait_for_selector("#stats")
-        await page.evaluate("document.fonts.ready")
-        await hu.move(500, 300, 10)
-        await rec.start()
-        await hu.wait(1500)
-        for i in range(1, 5):
-            await hu.to(f"#stats .stat:nth-child({i})", 600)
-            await hu.wait(1300)
-        await still("03a_stats")
-        await hu.scroll_to(".faults", 60, 1400)
-        await hu.wait(1500)
-        await hu.scroll_to(".faults tbody tr:nth-child(8)", 300, 1200)
-        await hu.to(".faults tbody tr:nth-child(8) .fbar", 600)
-        await hu.wait(2000)
-        await still("03b_faults")
-        await hu.scroll_to("#wrong", 30, 1400)
-        await hu.wait(800)
-        await hu.to(".miss h3", 600, dx=0.2)
-        await hu.wait(2500)
-        misses = page.locator(".miss")
-        if await misses.count() > 2:
-            await hu.scroll_to(".miss:nth-of-type(3)", 200, 900)
-            await hu.to(".miss:nth-of-type(3) h3", 600, dx=0.2)
-            await hu.wait(2500)
-        await still("03c_wrong")
-        facts["clips"]["03_result"] = {"seconds": await rec.stop(out / "03_result.mp4")}
-        await browser.close()
-
-
 def render_sheet(xlsx: Path, sheet: str, png: Path, max_rows: int = 40, max_cols: int | None = None, width: int = 1000,
-                 only_cols: list[str] | None = None):
+                 only_cols: list[str] | None = None, keep_html: bool = False, shoot: bool = True):
     """Draw a sheet from its cells (values, fills, bold, widths) as a spreadsheet-like picture."""
     import html
 
@@ -332,13 +194,299 @@ def render_sheet(xlsx: Path, sheet: str, png: Path, max_rows: int = 40, max_cols
     <table><thead><tr><th style="width:34px"></th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></body></html>"""
     tmp = png.with_suffix(".html")
     tmp.write_text(page_html, encoding="utf-8")
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": max(width, min(total_w + 20, 2600)), "height": 800}, device_scale_factor=1)
-        pg.goto(tmp.resolve().as_uri())
-        pg.screenshot(path=str(png), full_page=True)
-        b.close()
-    tmp.unlink()
+    if shoot:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={"width": max(width, min(total_w + 20, 2600)), "height": 800}, device_scale_factor=1)
+            pg.goto(tmp.resolve().as_uri())
+            pg.screenshot(path=str(png), full_page=True)
+            b.close()
+    if not keep_html:
+        tmp.unlink()
+    return tmp
+
+
+
+def install_capture(work: Path) -> list[tuple[str, str]]:
+    """Run a clean install from a git clone of the committed tree and start the app; keep the real output."""
+    clone = work / "gst-2b-reconciler"
+    if clone.exists():
+        shutil.rmtree(clone)
+    subprocess.run(["git", "clone", "-q", str(ROOT), str(clone)], check=True)
+    home = work / "home"
+    home.mkdir(exist_ok=True)
+    env = {**os.environ, "PIPX_HOME": str(work / "pipx"), "PIPX_BIN_DIR": str(work / "bin"), "HOME": str(home)}
+    steps = []
+    p = subprocess.run(["pipx", "install", "./gst-2b-reconciler"], cwd=work, env=env, capture_output=True, text=True)
+    steps.append(("pipx install ./gst-2b-reconciler", (p.stdout + p.stderr).strip()))
+    exe = work / "bin" / "gst2b"
+    proc = subprocess.Popen([str(exe), "app", "--no-browser", "--port", "8799"], cwd=home, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines = []
+    t0 = time.time()
+    while len(lines) < 3 and time.time() - t0 < 20:
+        line = proc.stdout.readline()
+        if line:
+            lines.append(line.rstrip())
+    proc.terminate()
+    steps.append(("gst2b app", "\n".join(lines)))
+    return steps
+
+
+def terminal_html(steps: list[tuple[str, str]]) -> str:
+    blocks = []
+    for cmd, out in steps:
+        blocks.append({"cmd": cmd, "out": out})
+    return """<!doctype html><html><head><meta charset="utf-8"><style>
+    body{margin:0;background:#14213D;color:#EDF1F4;font:22px/1.5 ui-monospace,Consolas,'DejaVu Sans Mono',monospace}
+    .bar{background:#0A5142;color:#E3F8EE;font:15px Arial,sans-serif;padding:8px 16px}
+    pre{margin:0;padding:22px 26px;white-space:pre-wrap;word-break:break-all}
+    .p{color:#3DDC97}.c{color:#FBFCFD}.o{color:#CBD3DC}
+    </style></head><body><div class="bar">Terminal</div><pre id="t"></pre><script>
+    const steps=""" + json.dumps(blocks) + """;
+    const t=document.getElementById('t');
+    async function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+    function add(cls,text){const s=document.createElement('span');s.className=cls;s.textContent=text;t.appendChild(s);return s;}
+    (async()=>{await sleep(700);
+      for(const st of steps){add('p','$ ');const c=add('c','');
+        for(const ch of st.cmd){c.textContent+=ch;await sleep(55);} add('c','\\n'); await sleep(900);
+        for(const line of st.out.split('\\n')){add('o',line+'\\n');await sleep(260);} add('o','\\n'); await sleep(1200);}
+      window.done=true;})();
+    </script></body></html>"""
+
+
+async def record(out: Path, url: str, store: Store, files: dict, facts: dict, term_html: Path):
+    from playwright.async_api import async_playwright
+
+    stills = out / "stills"
+    stills.mkdir(parents=True, exist_ok=True)
+    nov, dec = files["nov"], files["dec"]
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch()
+        ctx = await browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=1, bypass_csp=True)
+        await ctx.add_init_script(POINTER)
+        await ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=url.rstrip("/"))
+        page = await ctx.new_page()
+        cdp = await ctx.new_cdp_session(page)
+        rec, hu = Recorder(page, cdp), Human(page)
+
+        async def still(name, full=True):
+            await page.screenshot(path=str(stills / f"{name}.png"), full_page=full)
+
+        async def ready(sel):
+            await page.wait_for_selector(sel)
+            await page.evaluate("document.fonts.ready")
+
+        async def api(path):
+            return await page.evaluate(f"fetch('/api/{path}').then(r => r.json())")
+
+        # ------------------------------------------------ 2: new client, one column corrected
+        await page.goto(url + "#/new")
+        await ready("#cname")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(500)
+        await hu.click("#cname", after=150)
+        await page.keyboard.type("Banyan Grove Foods (sample)", delay=28)
+        await hu.click("#cgstin", after=200)
+        await page.keyboard.type(SAMPLE_GSTIN, delay=35)
+        await hu.wait(500)
+        await hu.to("#regdrop button", 500)
+        await page.set_input_files("#regdrop input[type=file]", nov["books"]["plain"])
+        await ready("#maptable")
+        await hu.wait(500)
+        await hu.scroll_to("#maptable", 140, 700)
+        await hu.to('select.map[data-field="number"]', 450)
+        await hu.wait(400)
+        await hu.to('tr[data-field="doc_type"] select', 600)
+        await hu.wait(400)
+        await still("02a_columns_found")
+        await page.select_option('select.map[data-field="doc_type"]', "Remarks")
+        await page.wait_for_function("document.querySelector('#readres') && document.querySelector('#readres').textContent.includes('debit')")
+        await hu.to("#readres", 600, dx=0.25)
+        await hu.wait(1200)
+        await still("02b_column_corrected")
+        pv = await page.evaluate("document.querySelector('#readres').textContent")
+        facts["screens"]["02_new_client"] = {"rows_read_text": pv.strip(), "corrected": {"document type": "Remarks"},
+                                             "source": "the app's register preview of purchase_register_plain.xlsx"}
+        await hu.click("#save", after=600)
+        await ready("#app h1")
+        await hu.wait(700)
+        facts["clips"]["02_new_client"] = {"seconds": await rec.stop(out / "02_new_client.mp4")}
+        slug = (await api("clients"))["clients"][0]["slug"]
+
+        # ------------------------------------------------ 3: new month (November)
+        await page.goto(url + f"#/c/{slug}/new")
+        await ready("#d2b")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(800)
+        await hu.to("#d2b button", 600)
+        await page.set_input_files("#d2b input[type=file]", nov["gstr2b_json"])
+        await hu.wait(600)
+        await hu.to("#dreg button", 600)
+        await page.set_input_files("#dreg input[type=file]", nov["books"]["plain"])
+        await ready("#checkboxes .check:nth-child(2)")
+        await hu.scroll_to("#checks", 60, 900)
+        await hu.to("#checkboxes .check:nth-child(1) .big", 600)
+        await hu.wait(1300)
+        await hu.to("#checkboxes .check:nth-child(2) .big", 600)
+        await hu.wait(1200)
+        await still("03a_month_checks")
+        await hu.click("#run", after=300)
+        await ready("#summary")
+        await hu.wait(1200)
+        facts["clips"]["03_new_month"] = {"seconds": await rec.stop(out / "03_new_month.mp4")}
+        st = await api(f"clients/{slug}/months/112026")
+
+        # ------------------------------------------------ 4: summary on screen, same numbers in the workbook
+        md = store.root / "clients" / slug / "months" / "112026"
+        draft = md / f"{st['month']['base']}_draft.xlsx"
+        sheet_html = render_sheet(draft, "Summary", stills / "04b_workbook_summary.png", max_rows=26, max_cols=7, width=W,
+                                  keep_html=True, shoot=False)
+        await page.goto(url + f"#/c/{slug}/m/112026")
+        await ready("#summary")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(900)
+        for row in (1, 2, 3):
+            await hu.to(f".sum tbody tr:nth-child({row}) td:nth-child(3)", 500)
+            await hu.wait(600)
+        await hu.to(".sum tr.total td:nth-child(3)", 500)
+        await hu.wait(800)
+        await hu.to("#tie", 600, dx=0.3)
+        await hu.wait(1300)
+        await still("04a_result_summary")
+        await page.goto(sheet_html.resolve().as_uri())
+        await page.wait_for_timeout(300)
+        await page.screenshot(path=str(stills / "04b_workbook_summary.png"), full_page=True)
+        await hu.move(560, 330, 700)
+        await hu.wait(1400)
+        await hu.move(560, 420, 900)
+        await hu.wait(1800)
+        facts["clips"]["04_summary_and_workbook"] = {"seconds": await rec.stop(out / "04_summary_and_workbook.mp4")}
+        facts["screens"]["04_summary"] = {"source": f"/api/clients/{slug}/months/112026 and {draft.name}, sheet Summary",
+                                          "summary": st["summary"]}
+
+        # ------------------------------------------------ 5: review two probable matches, write the final workbook
+        pr = st["buckets"]["Probable"]
+        num = next(p for p in pr if p["kind"] == "number" and "letters in front" in p["reasons"][0])
+        dte = next(p for p in pr if p["kind"] == "date" and "by 2 days" in p["reasons"][0])
+        await page.goto(url + f"#/c/{slug}/m/112026")
+        await ready("#summary")
+        await hu.scroll_to("#tabs", 20, 10)
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(400)
+        decided = []
+        for chip, card in (("number", num), ("date", dte)):
+            await hu.click(f'[data-kind="{chip}"]', after=300)
+            sel = "#p-" + card["key"].replace("|", "-")
+            await hu.scroll_to(sel, 160, 400)
+            diffs = page.locator(f"{sel} .v.diff")
+            for i in range(0):
+                box = await diffs.nth(i).bounding_box()
+                await hu.move(box["x"] + 40, box["y"] + box["height"] / 2, 400)
+                await hu.wait(350)
+            await hu.to(f"{sel} .why li", 450, dx=0.25)
+            await hu.wait(1000)
+            await still(f"05_{chip}_before", full=False)
+            await hu.click(f"{sel} [data-yes]", after=500)
+            decided.append({"books": card["books"]["number"], "twob": card["twob"]["number"], "reasons": card["reasons"],
+                            "decision": "ticked"})
+        await hu.click("#finish", after=700)
+        await ready("#done")
+        await hu.to("#files a.final", 450)
+        await hu.wait(1000)
+        await still("05c_final_written")
+        facts["clips"]["05_review_and_final"] = {"seconds": await rec.stop(out / "05_review_and_final.mp4"),
+                                                 "decisions": decided}
+        st = await api(f"clients/{slug}/months/112026")
+        facts["screens"]["05_after_review"] = {"summary": st["summary"], "final_workbook": st["final_name"],
+                                               "source": f"/api/clients/{slug}/months/112026 after the two ticks"}
+
+        # ------------------------------------------------ 6: supplier follow-up with the copy button
+        await page.goto(url + f"#/c/{slug}/m/112026")
+        await ready("#summary")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(700)
+        await hu.click('.tab[data-tab="Follow-up"]', after=600)
+        await hu.scroll_to("#bucket", 120, 800)
+        await hu.to("#fu-0 pre", 700, dx=0.3)
+        await hu.wait(1600)
+        await hu.click('#fu-0 [data-copy]', after=900)
+        await still("06_followup_copied", full=False)
+        await hu.wait(1200)
+        facts["clips"]["06_followup"] = {"seconds": await rec.stop(out / "06_followup.mp4")}
+        facts["screens"]["06_followup"] = {"suppliers": len(st["followups"]), "first": {k: st["followups"][0][k] for k in
+                                                                                        ("name", "gstin", "count", "tax")},
+                                           "source": "same list as the Supplier follow-up sheet of the workbook"}
+
+        # ------------------------------------------------ 7: December, last month's documents carried forward
+        await page.goto(url + f"#/c/{slug}/new")
+        await ready("#d2b")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(600)
+        await page.set_input_files("#d2b input[type=file]", dec["gstr2b_json"])
+        await hu.wait(300)
+        await page.set_input_files("#dreg input[type=file]", dec["books"]["plain"])
+        await ready("#checkboxes .check:nth-child(2)")
+        await ready("#carry")
+        await hu.scroll_to("#carry", 120, 900)
+        await hu.to("#carry .sw", 500, dx=0.4)
+        await hu.wait(1200)
+        await hu.to("#carry ul li:nth-child(2)", 450, dx=0.3)
+        await hu.wait(600)
+        await still("07a_carry_offered")
+        await hu.click("#run", after=300)
+        await ready("#summary")
+        await hu.click('.tab[data-tab="Matched"]', after=500)
+        await hu.click('[data-kind="carried"]', after=600)
+        await hu.scroll_to("#bucket", 140, 700)
+        await hu.to("#bucket .carried", 500)
+        await hu.wait(1200)
+        await still("07b_carried_matched", full=False)
+        facts["clips"]["07_carry_forward"] = {"seconds": await rec.stop(out / "07_carry_forward.mp4")}
+        st12 = await api(f"clients/{slug}/months/122026")
+        facts["screens"]["07_december"] = {"carried_in": st12["month"]["carried"], "carried_matched": sum(
+            1 for p in st12["buckets"]["Matched"] if p["books"]["carried"]), "summary": st12["summary"],
+            "source": f"/api/clients/{slug}/months/122026"}
+
+        # ------------------------------------------------ 1: start and the client list
+        await page.goto("about:blank")
+        await hu.move(540, 300, 10)
+        await rec.start()
+        await hu.wait(500)
+        await page.goto(url)
+        await ready(".client")
+        await hu.wait(900)
+        await hu.to(".client h2", 600)
+        await hu.wait(900)
+        await hu.to(".client .chips a:nth-child(1)", 600)
+        await hu.wait(800)
+        await hu.to(".client .rev", 600, dx=0.2)
+        await hu.wait(1000)
+        await hu.to("#trysample", 600)
+        await hu.wait(800)
+        await still("01_home_clients")
+        facts["clips"]["01_home"] = {"seconds": await rec.stop(out / "01_home.mp4")}
+        facts["screens"]["01_home"] = {"clients": (await api("clients"))["clients"],
+                                       "source": "/api/clients after the two months"}
+        await page.goto(url + f"#/c/{slug}")
+        await ready("#hist")
+        await still("01b_client_history")
+
+        # ------------------------------------------------ 8: install command and the app starting (real output)
+        await page.goto(term_html.resolve().as_uri())
+        await hu.move(1000, 1300, 10)
+        await rec.start()
+        await page.wait_for_function("window.done === true", timeout=60000)
+        await hu.wait(800)
+        await still("08_install_terminal", full=False)
+        facts["clips"]["08_install"] = {"seconds": await rec.stop(out / "08_install.mp4")}
+        await browser.close()
 
 
 def main():
@@ -348,56 +496,24 @@ def main():
     a = ap.parse_args()
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    work = out / "work"
-    # the real terminal output of the two commands
-    for name, args in (("terminal_demo.txt", ["demo", "--dir", str(work / "demo"), "--no-open"]),
-                       ("terminal_evaluate.txt", ["evaluate", "--out", str(work / "reports")])):
-        p = subprocess.run([sys.executable, "-m", "gst2b", *args], cwd=ROOT, capture_output=True, text=True)
-        (out / name).write_text(f"$ gst2b {' '.join(args)}\n" + p.stdout + p.stderr, encoding="utf-8")
-        if p.returncode != 0:
-            raise SystemExit(f"gst2b {args[0]} failed:\n{p.stderr}")
-    rep = json.loads(next((work / "reports").glob("*-evaluation.json")).read_text(encoding="utf-8"))
-    g = {"gstr2b_json": str(work / "demo" / "data" / "GSTR2B_112026_sample.json"),
-         "books": str(work / "demo" / "data" / "purchase_register_tally_like.xlsx")}
-    r = do_run([g["gstr2b_json"]], g["books"], str(work / "demo" / "client"), str(work / "rec-out"), None, True, sample=True, quiet=True)
-    session = Session(r["result"], r["meta"], r["out"], r["base"], rep)
-    srv, url = serve(session, a.port, False, block=False)
-    state = session.state()
-    S = state["summary"]
+    work = Path(tempfile.mkdtemp(prefix="gst2b-rec-"))
+    files = {"nov": generate(work / "files"), "dec": generate_december(work / "files")}
+    steps = install_capture(work)
+    (out / "terminal_install.txt").write_text("\n".join(f"$ {c}\n{o}\n" for c, o in steps), encoding="utf-8")
+    term = work / "terminal.html"
+    term.write_text(terminal_html(steps), encoding="utf-8")
+    store = Store(work / "data")
+    srv, url = serve(store, a.port, False, block=False)
     facts = {"recorded_at": datetime.now().isoformat(timespec="seconds"), "viewport": [W, H], "fps": FPS,
-             "data": "generated sample data: invented company (Banyan Grove Foods Pvt Ltd, sample) and 40 invented suppliers",
-             "gstin": state["meta"]["gstin"], "period": state["meta"]["period_words"],
-             "run": {"seconds": round(r["seconds"], 2), "books_rows": S["books_total"]["count"], "twob_docs": S["2b_total"]["count"],
-                     "buckets": {k: {"books": v["books"]["count"], "2b": v["2b"]["count"], "books_tax": v["books"]["tax"],
-                                     "2b_tax": v["2b"]["tax"]} for k, v in S["buckets"].items()},
-                     "books_tax": S["books_total"]["tax"], "2b_tax": S["2b_total"]["tax"],
-                     "difference": round(S["books_total"]["tax"] - S["2b_total"]["tax"], 2), "ties_out": S["ties_out"]},
-             "evaluation": {"date": rep["date"], "headline": rep["headline"],
-                            "per_fault": {k: {"caught": v["caught"], "n": v["n"], "expected": rep["faults"][k]["expected"]}
-                                          for k, v in rep["runs"]["tally+json"]["per_fault"].items()},
-                            "layouts": {k: {kk: v[kk] for kk in ("precision", "recall", "matched_wrong", "rows_for_review", "seconds")}
-                                        for k, v in rep["runs"].items()},
-                            "misses": rep["runs"]["tally+json"]["misses"]},
-             "review_cards": pick_cards(state), "clips": {}}
+             "data": "generated sample data: invented company Banyan Grove Foods Pvt Ltd (sample), 40 invented suppliers",
+             "app_version": __import__("gst2b").__version__, "clips": {}, "screens": {}}
     try:
-        asyncio.run(record(out, url, session, facts))
+        asyncio.run(record(out, url, store, files, facts, term))
     finally:
         srv.shutdown()
         srv.server_close()
-    final = Path(session.final_path)
-    facts["final_workbook"] = final.name
-    render_sheet(final, "Summary", out / "stills" / "04a_workbook_summary.png", max_rows=30, max_cols=8, width=1000)
-    render_sheet(final, "Mismatch", out / "stills" / "04b_workbook_mismatch_full.png", max_rows=37)
-    render_sheet(final, "Mismatch", out / "stills" / "04b_workbook_mismatch.png", max_rows=37, width=1000,
-                 only_cols=["Kind", "Supplier", "Books: number", "2B: number", "Books: taxable", "2B: taxable",
-                            "Differences in words"])
-    for k in list(facts["review_cards"]):
-        c = facts["review_cards"][k]
-        if c:
-            facts["review_cards"][k] = {"books": c["books"]["number"], "twob": c["twob"]["number"], "reasons": c["reasons"],
-                                        "supplier": c["twob"]["supplier"]}
     (out / "facts.json").write_text(json.dumps(facts, indent=1, default=str), encoding="utf-8")
-    print(json.dumps(facts["clips"], indent=1))
+    print(json.dumps({k: v["seconds"] for k, v in facts["clips"].items()}, indent=1))
 
 
 if __name__ == "__main__":

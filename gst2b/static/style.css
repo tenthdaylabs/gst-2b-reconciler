@@ -221,3 +221,4 @@ h2{font-size:16px;margin:0 0 10px}
 .steps span.on{color:var(--ink);border-color:var(--green)}
 @media (max-width:760px){.form,.checks{grid-template-columns:1fr}}
 a.btn{text-decoration:none}
+.sampleband{position:sticky;top:0;z-index:30}

@@ -1,0 +1,8 @@
+# docker compose up   then open http://127.0.0.1:8765
+services:
+  gst2b:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./gst2b-data:/data

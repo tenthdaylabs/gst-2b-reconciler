@@ -287,6 +287,9 @@ class Store:
                         out["carry"] = {"from": prev["period"], "from_words": period_words(prev["period"]),
                                         "workbook": wb.name if wb else "", "documents": docs,
                                         "tax": round(sum(x["tax"] for x in docs), 2)}
+                if not t.docs:
+                    out["notes"].append("This 2B has no B2B invoices or credit/debit notes to match. Every row of the "
+                                        "register will be Only in books.")
                 if t.skipped:
                     out["notes"].append("Counted but not matched in this version: " +
                                         ", ".join(f"{k.upper()} {v}" for k, v in sorted(t.skipped.items())) + ".")

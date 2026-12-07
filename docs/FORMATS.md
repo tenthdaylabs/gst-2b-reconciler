@@ -1,6 +1,6 @@
 # File formats this tool reads
 
-Written 2026-12-05. This page lists every field the tool relies on, where I learned it, and what I could not confirm.
+Written 2026-12-05, files tried section added 2026-12-07. This page lists every field the tool relies on, where I learned it, and what I could not confirm.
 
 **Status: the readers have been run on files generated from the published structure and on public sample files from
 other projects. They have NOT yet been run on a real GSTR-2B downloaded from the GST portal.** If you try one and the
@@ -21,6 +21,33 @@ No code from S3 or S4 is in this repository (it is GPL-3.0; this one is MIT). I 
 used their public sample files once, outside the repository, to check that my readers accept them: the JSON sample
 (`test_gstr_2b_v4_0.json`) gave 4 documents in b2b, b2ba, cdnr and cdnra and counted the other sections; the
 Excel golden file gave the same 4 documents.
+
+## Files tried (none of them is a real portal download)
+
+Every file below was downloaded to my machine as test input only. None of them is in this repository.
+
+From resilient-tech/india-compliance at commit 70a379c (GPL-3.0), downloaded 2026-12-05, run again 2026-12-07:
+
+| File | Result |
+|---|---|
+| `india_compliance/gst_india/data/test_gstr_2b_v4_0.json` (that project's test copy of a 2B JSON) | Read: GSTIN 01AABCE2207R1Z5, period 032020, 4 documents (B2B 1, B2BA 1, CDNR 1, CDNRA 1); counted and not matched: ISD 6, ISDA 1, IMPG 1, IMPGSEZ 1, ECOM 2, ECOMA 2, ITCREV 1; 13 documents rejected on IMS |
+| `india_compliance/gst_india/data/test_gstr2b_export_golden.xlsx` (that project's Excel export of the same data in the portal's 2B Excel layout) | Read: same GSTIN and period, the same 4 documents with the same amounts; counted: ECO 2, ECOA 2, ISD 6, ISDA 1, IMPG 1, IMPGSEZ 1; 10 rejected rows (the JSON count of 13 counts differently, by supplier block) |
+| `india_compliance/gst_india/data/gstr2b_excel_template_v1.1.xlsx` (the empty 2B Excel template) | Read: 0 documents, no GSTIN and no period. The app refuses to run a month on it because it cannot tell the GSTIN and month. On 2026-12-05 the counts of other sheets were wrongly above zero on this empty file (the reader counted header rows); fixed 2026-12-07 |
+
+Sample 2B JSON files from other public projects on GitHub, found by a code search for files with `rtnprd` and
+`docdata`, downloaded 2026-12-07. These are their authors' own made-up samples, so they test how other people read
+the published structure, not the portal itself. The repositories showed no licence; I used them only as input.
+
+| Repository and file (commit) | Result |
+|---|---|
+| vkWeb/gstr-reconciliation `samples/2b.json` (0d89edd) | Read: 4 B2B documents, period 012022 |
+| aiinicai/AICA-Level-2-Projects `.../sample-uploads/gstr2b-sample.json` (dde480c) | Read: 4 B2B documents, period 102026 |
+| merainvoices/oss `examples/data/gstr2b-oct-2026.json` (2449939) | Read: 4 B2B documents, period 102026 |
+| jnanottamgy/j-tax `samples/gstr2b-sample.json` (9cbd7f3) | Read: 4 B2B and 1 CDNR, period 062026 |
+| selvakumarperumal/GST_Input_Tax_Credit_Recovery_Agent `examples/gstr2b_2026-11.json` (8a2ef67) | Read: 2 B2B and 1 B2BA, period 112026 |
+| dhairya-pandya/gst-2b-recon-agent `apps/web/public/samples/gstr2b_small.json` (1095c80) | Read: 3 B2B documents, period 112026 |
+| KedarJ10-design/itc-lock `fixtures/gstr2b_month1.json` (305f610) | Read: 3 B2B documents, period 112026 |
+| Ayush24katiyar/gst-agent `sample-data/gstr2b_nov2025.json` (8cb07a3) | Refused, on purpose: its invoices carry amounts only under `itms` / `itm_det`, the GSTR-1 and 2A layout, with no `txval` or `items`. The message names the keys it saw and says this |
 
 ## GSTR-2B JSON (preferred input)
 

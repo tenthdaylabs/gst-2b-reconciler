@@ -146,7 +146,10 @@ def _json_doc(p: Path, section: str, sup: dict, d: dict, si: int, di: int) -> Do
             v = sum(float(it.get(h) or 0) for it in items)
         heads[h] = float(v or 0)
     if d.get("txval") is None and not items:
-        raise InputError(f"{where}: no taxable value ('txval') on the document and no 'items'. Keys seen: {', '.join(sorted(d.keys()))}.")
+        hint = (" Line items under 'itms' / 'itm_det' are how GSTR-1 and GSTR-2A files are laid out; a GSTR-2B from the "
+                "portal has 'txval' on the document or 'items'.") if "itms" in d else ""
+        raise InputError(f"{where}: no taxable value ('txval') on the document and no 'items'. "
+                         f"Keys seen: {', '.join(sorted(d.keys()))}.{hint}")
     if is_note:
         typ = str(d.get("typ", "")).upper()
         if typ not in ("C", "D"):
@@ -326,14 +329,20 @@ def read_excel(p: Path) -> TwoB:
             out.docs.append(_excel_doc(p, sheet, section, is_note, r, row))
     for sheet in OTHER_DOC_SHEETS:
         if sheet in names:
-            ws = wb[names[sheet]]
-            n = max(0, ws.max_row - 6)
+            n = _data_rows(wb[names[sheet]])
             if n:
                 out.skipped[sheet.lower()] = out.skipped.get(sheet.lower(), 0) + n
     rej = [n for n in wb.sheetnames if "rejected" in n.lower() and n.strip().upper() != "ITC REJECTED"]
     for n in rej:
-        out.rejected += max(0, wb[n].max_row - 6)
+        out.rejected += _data_rows(wb[n])
     return out
+
+
+def _data_rows(ws) -> int:
+    """Rows with data under a sheet's header block (6 rows, or 7 when row 5 says 'Original Details')."""
+    bottom = 7 if _norm(ws.cell(5, 1).value) == "original details" else 6
+    return sum(1 for r in range(bottom + 1, ws.max_row + 1)
+               if any(ws.cell(r, c).value not in (None, "") for c in range(1, 4)))
 
 
 def _col(c: int) -> str:
